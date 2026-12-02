@@ -36,6 +36,19 @@ jobs:
 
       - run: cargo test --workspace
 
+      # A wrong address or key would be built into the program unnoticed, and
+      # feedback would then never arrive. With the right key the relay answers
+      # 400 to a body that is not a message, and creates nothing.
+      - name: Check the feedback relay
+        shell: bash
+        env:
+          FEEDBACK_RELAY_URL: ${{ secrets.FEEDBACK_RELAY_URL }}
+          FEEDBACK_RELAY_KEY: ${{ secrets.FEEDBACK_RELAY_KEY }}
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "authorization: Bearer $FEEDBACK_RELAY_KEY" -d 'check' "$FEEDBACK_RELAY_URL" || true)
+          echo "The relay answered $code"
+          test "$code" = "400"
+
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

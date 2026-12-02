@@ -814,9 +814,15 @@ export async function mockInvoke(command: string, args: Record<string, any>): Pr
       settings.set(String(args.key), String(args.value));
       return null;
     case "feedback_send":
-      // A message holding the word "offline" shows what a missing connection looks like.
+      // A message holding "offline" or "afvist" shows what a failed delivery looks like.
       console.info("mock backend: feedback", { ...args.feedback, screenshot: args.feedback.screenshot?.length ?? null });
-      return { sent: !String(args.feedback.message).includes("offline") };
+      if (String(args.feedback.message).includes("offline")) {
+        return { sent: false, problem: { kind: "unreachable", detail: "error sending request: dns error" } };
+      }
+      if (String(args.feedback.message).includes("afvist")) {
+        return { sent: false, problem: { kind: "refused", detail: 401 } };
+      }
+      return { sent: true, problem: null };
     default:
       throw new Error(`mock backend: unknown command ${command}`);
   }

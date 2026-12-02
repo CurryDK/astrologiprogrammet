@@ -13,6 +13,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.12.1",
+    date: "2026-12-02",
+    added: [],
+    changed: [
+      "“Send feedback” kunne ikke aflevere beskeder i version 0.12.0 og meldte fejlagtigt, at der ikke var forbindelse. Det er rettet. Beskeder, der blev skrevet i mellemtiden, er gemt og bliver sendt automatisk, når programmet starter.",
+      "Kan en besked ikke afleveres, fortæller programmet nu, om det skyldes manglende forbindelse eller en fejl hos modtageren, og viser den tekniske årsag med småt.",
+    ],
+  },
+  {
     version: "0.12.0",
     date: "2026-12-02",
     added: [

@@ -21,8 +21,28 @@ export type Feedback = {
   screenshot: string | null;
 };
 
+/** Why a message stayed in the program: no connection, or the receiver's refusal (its status code). */
+export type FeedbackProblem =
+  | { kind: "unreachable"; detail: string }
+  | { kind: "refused"; detail: number };
+
 /** `sent` is false when the message is kept to be sent at the next start. */
-export type FeedbackOutcome = { sent: boolean };
+export type FeedbackOutcome = { sent: boolean; problem: FeedbackProblem | null };
+
+/** What the user is told when a message was kept, and the detail the developer needs. */
+export function keptText(problem: FeedbackProblem | null): { message: string; detail: string | null } {
+  const kept = "Din besked er gemt og bliver sendt automatisk, næste gang programmet starter.";
+  if (problem?.kind === "refused") {
+    return {
+      message: `Beskeden kunne ikke afleveres lige nu – fejlen ligger ikke hos dig. ${kept}`,
+      detail: `Modtageren svarede ${problem.detail}`,
+    };
+  }
+  return {
+    message: `Der kunne ikke oprettes forbindelse lige nu. ${kept}`,
+    detail: problem?.detail ?? null,
+  };
+}
 
 const VIEW_LABELS: Record<string, string> = {
   start: "Start",

@@ -71,6 +71,31 @@ pub struct FeedbackOutcome {
     /// False when the message could not be delivered now; it is then kept
     /// and sent the next time the program starts.
     sent: bool,
+    /// Why it was not delivered, for the developer: the relay's answer or
+    /// the connection error. Absent when it was sent.
+    problem: Option<Problem>,
+}
+
+/// Why a message stayed in the program.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase", tag = "kind", content = "detail")]
+enum Problem {
+    /// The relay could not be reached; the text is the connection error.
+    Unreachable(String),
+    /// The relay answered, but did not take the message; its status code.
+    Refused(u16),
+}
+
+/// An error with what caused it, as reqwest keeps the cause in the chain.
+fn with_causes(error: &dyn std::error::Error) -> String {
+    let mut text = error.to_string();
+    let mut cause = error.source();
+    while let Some(inner) = cause {
+        text.push_str(": ");
+        text.push_str(&inner.to_string());
+        cause = inner.source();
+    }
+    text
 }
 
 /// The relay this build posts to; `None` in a build made without one.
@@ -96,8 +121,8 @@ fn client() -> Result<reqwest::Client, String> {
 static DELIVERING: tauri::async_runtime::Mutex<()> = tauri::async_runtime::Mutex::const_new(());
 
 /// Posts every stored message, oldest first, and removes those the relay
-/// took. Returns the row ids that were delivered.
-async fn deliver(app: &tauri::AppHandle) -> Result<Vec<i64>, String> {
+/// took. Returns the row ids that were not delivered, each with the reason.
+async fn deliver(app: &tauri::AppHandle) -> Result<Vec<(i64, Problem)>, String> {
     let Some((url, key)) = relay() else { return Ok(Vec::new()) };
     let _one_at_a_time = DELIVERING.lock().await;
     let pending = app.state::<Database>().with(db::pending_feedback)?;
@@ -105,8 +130,14 @@ async fn deliver(app: &tauri::AppHandle) -> Result<Vec<i64>, String> {
         return Ok(Vec::new());
     }
     let client = client()?;
-    let mut delivered = Vec::new();
+    let mut kept = Vec::new();
+    let mut unreachable: Option<String> = None;
     for (id, payload) in pending {
+        // Without a connection the rest would fail the same way.
+        if let Some(error) = &unreachable {
+            kept.push((id, Problem::Unreachable(error.clone())));
+            continue;
+        }
         let answer = client
             .post(url)
             .bearer_auth(key)
@@ -117,17 +148,19 @@ async fn deliver(app: &tauri::AppHandle) -> Result<Vec<i64>, String> {
         match answer {
             Ok(response) if response.status().is_success() => {
                 app.state::<Database>().with(|c| db::delete_feedback(c, id))?;
-                delivered.push(id);
             }
-            Ok(response) => eprintln!("feedback {id} not delivered: relay answered {}", response.status()),
-            // No connection: the rest would fail the same way.
+            Ok(response) => kept.push((id, Problem::Refused(response.status().as_u16()))),
             Err(error) => {
-                eprintln!("feedback {id} not delivered: {error}");
-                break;
+                let text = with_causes(&error);
+                kept.push((id, Problem::Unreachable(text.clone())));
+                unreachable = Some(text);
             }
         }
     }
-    Ok(delivered)
+    for (id, problem) in &kept {
+        eprintln!("feedback {id} not delivered: {problem:?}");
+    }
+    Ok(kept)
 }
 
 /// Sends a message from the user to the developer. It is stored first, so
@@ -140,8 +173,9 @@ pub async fn feedback_send(app: tauri::AppHandle, feedback: Feedback) -> Result<
     }
     let payload = serde_json::to_string(&feedback).map_err(|e| e.to_string())?;
     let id = app.state::<Database>().with(|c| db::queue_feedback(c, &payload))?;
-    let delivered = deliver(&app).await?;
-    Ok(FeedbackOutcome { sent: delivered.contains(&id) })
+    let kept = deliver(&app).await?;
+    let problem = kept.into_iter().find(|(kept_id, _)| *kept_id == id).map(|(_, problem)| problem);
+    Ok(FeedbackOutcome { sent: problem.is_none(), problem })
 }
 
 /// Sends what was written earlier without a connection. Called at startup.
@@ -176,6 +210,14 @@ mod tests {
         assert!(feedback(&"a".repeat(MAX_MESSAGE_CHARS + 1)).validate().is_err());
         let big = Feedback { screenshot: Some("A".repeat(MAX_SCREENSHOT_CHARS + 1)), ..feedback("x") };
         assert!(big.validate().is_err());
+    }
+
+    #[test]
+    fn the_reason_a_message_was_kept_reaches_the_interface() {
+        let refused = serde_json::to_value(Problem::Refused(401)).unwrap();
+        assert_eq!(refused, serde_json::json!({ "kind": "refused", "detail": 401 }));
+        let unreachable = serde_json::to_value(Problem::Unreachable("dns".to_string())).unwrap();
+        assert_eq!(unreachable, serde_json::json!({ "kind": "unreachable", "detail": "dns" }));
     }
 
     #[test]

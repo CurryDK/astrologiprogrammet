@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "./api";
 import type { ChartRecord } from "./astro";
-import { buildFeedback, captureScreen, type FeedbackKind } from "./feedback";
+import { buildFeedback, captureScreen, keptText, type FeedbackKind, type FeedbackProblem } from "./feedback";
 import { useSettings } from "./settings";
 
 type Props = {
@@ -18,7 +18,7 @@ type State =
   | { step: "closed" }
   /** `screenshot` is undefined while the picture is being made, null when there is none. */
   | { step: "writing"; screenshot: string | null | undefined; sending: boolean; error: string | null }
-  | { step: "done"; sent: boolean };
+  | { step: "done"; sent: boolean; problem: FeedbackProblem | null };
 
 /**
  * The "Send feedback" button of the top bar and its dialog: the user writes
@@ -86,7 +86,7 @@ export function FeedbackButton({ version, view, chart }: Props) {
       );
       const outcome = await api.feedbackSend(feedback);
       setMessage("");
-      setState({ step: "done", sent: outcome.sent });
+      setState({ step: "done", sent: outcome.sent, problem: outcome.problem });
     } catch (reason) {
       setState((now) => (now.step === "writing" ? { ...now, sending: false, error: String(reason) } : now));
     }
@@ -113,10 +113,11 @@ export function FeedbackButton({ version, view, chart }: Props) {
             {state.step === "done" && (
               <>
                 <p role="status">
-                  {state.sent
-                    ? "Tak – din besked er sendt."
-                    : "Der er ingen forbindelse lige nu. Din besked er gemt og bliver sendt automatisk, næste gang programmet starter."}
+                  {state.sent ? "Tak – din besked er sendt." : keptText(state.problem).message}
                 </p>
+                {!state.sent && keptText(state.problem).detail && (
+                  <p className="feedback-note">Teknisk: {keptText(state.problem).detail}</p>
+                )}
                 <div className="feedback-actions">
                   <button className="primary" autoFocus onClick={() => setState({ step: "closed" })}>
                     Luk

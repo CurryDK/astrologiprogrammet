@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildFeedback, viewLabel } from "./feedback";
+import { buildFeedback, keptText, viewLabel } from "./feedback";
 import type { ChartRecord } from "./astro";
 
 const around = {
@@ -29,6 +29,14 @@ describe("feedback", () => {
     expect(JSON.parse(feedback.settings!)).toEqual({ transitOrb: 7 });
     expect(JSON.parse(feedback.chart!).name).toBe("Anna");
     expect(feedback.screenshot).toBe("aGVq");
+  });
+
+  it("tells a refusal by the receiver from a missing connection", () => {
+    expect(keptText({ kind: "unreachable", detail: "dns error" }).message).toContain("forbindelse");
+    expect(keptText({ kind: "unreachable", detail: "dns error" }).detail).toBe("dns error");
+    const refused = keptText({ kind: "refused", detail: 401 });
+    expect(refused.message).not.toContain("forbindelse");
+    expect(refused.detail).toBe("Modtageren svarede 401");
   });
 
   it("leaves out the chart and the picture when they are unticked", () => {
