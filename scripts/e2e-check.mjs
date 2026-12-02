@@ -983,6 +983,15 @@ check(
   `first bound: ${rings.bounds[0]?.lord} to ${rings.bounds[0]?.end}°`,
 );
 
+// Feedback: an empty message is refused before anything is stored or sent.
+const emptyFeedback = await invoke("feedback_send", {
+  feedback: { id: crypto.randomUUID(), kind: "bug", message: "  ", context: {}, settings: null, chart: null, screenshot: null },
+}).then(
+  () => null,
+  (error) => String(error),
+);
+check("feedback_send refuses an empty message", emptyFeedback !== null, emptyFeedback ?? "no error");
+
 socket.close();
 
 console.log(failures.length === 0 ? "\nAll checks passed." : `\n${failures.length} check(s) failed.`);

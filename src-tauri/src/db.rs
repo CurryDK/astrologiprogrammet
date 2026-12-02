@@ -66,6 +66,13 @@ const MIGRATIONS: &[&str] = &[
         sect_override TEXT,
         PRIMARY KEY (chart_id, age)
      );",
+    // Feedback the user has written that is not yet delivered: the message
+    // as it is posted to the relay. A row is removed once it has arrived.
+    "CREATE TABLE feedback_outbox (
+        id         INTEGER PRIMARY KEY,
+        payload    TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+     );",
 ];
 
 /// A place chosen for a Solar Return instead of the birthplace.
@@ -518,6 +525,32 @@ pub fn import_charts(
     Ok(folder_id)
 }
 
+/// Keeps a feedback message until it has been delivered; returns its row id.
+pub fn queue_feedback(connection: &Connection, payload: &str) -> rusqlite::Result<i64> {
+    connection.execute("INSERT INTO feedback_outbox (payload) VALUES (?1)", [payload])?;
+    Ok(connection.last_insert_rowid())
+}
+
+/// The feedback still to deliver, oldest first. Messages that could not be
+/// delivered for `FEEDBACK_KEPT_DAYS` are given up and removed.
+pub fn pending_feedback(connection: &Connection) -> rusqlite::Result<Vec<(i64, String)>> {
+    connection.execute(
+        "DELETE FROM feedback_outbox WHERE created_at < datetime('now', ?1)",
+        [format!("-{FEEDBACK_KEPT_DAYS} days")],
+    )?;
+    connection
+        .prepare("SELECT id, payload FROM feedback_outbox ORDER BY id")?
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect()
+}
+
+pub fn delete_feedback(connection: &Connection, id: i64) -> rusqlite::Result<()> {
+    connection.execute("DELETE FROM feedback_outbox WHERE id = ?1", [id])?;
+    Ok(())
+}
+
+const FEEDBACK_KEPT_DAYS: u32 = 60;
+
 pub fn get_setting(connection: &Connection, key: &str) -> rusqlite::Result<Option<String>> {
     connection
         .query_row("SELECT value FROM settings WHERE key = ?1", [key], |row| row.get(0))
@@ -830,6 +863,21 @@ mod tests {
         set_setting(&db, "ui", "{\"a\":1}").unwrap();
         set_setting(&db, "ui", "{\"a\":2}").unwrap();
         assert_eq!(get_setting(&db, "ui").unwrap().as_deref(), Some("{\"a\":2}"));
+    }
+
+    #[test]
+    fn feedback_waits_in_order_until_it_is_delivered() {
+        let db = memory();
+        let first = queue_feedback(&db, "{\"n\":1}").unwrap();
+        let second = queue_feedback(&db, "{\"n\":2}").unwrap();
+        let pending = pending_feedback(&db).unwrap();
+        assert_eq!(pending, vec![(first, "{\"n\":1}".to_string()), (second, "{\"n\":2}".to_string())]);
+        delete_feedback(&db, first).unwrap();
+        assert_eq!(pending_feedback(&db).unwrap().len(), 1);
+
+        // What could not be delivered for months is given up.
+        db.execute("UPDATE feedback_outbox SET created_at = datetime('now', '-61 days')", []).unwrap();
+        assert!(pending_feedback(&db).unwrap().is_empty());
     }
 
     #[test]

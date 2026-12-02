@@ -813,6 +813,10 @@ export async function mockInvoke(command: string, args: Record<string, any>): Pr
     case "setting_set":
       settings.set(String(args.key), String(args.value));
       return null;
+    case "feedback_send":
+      // A message holding the word "offline" shows what a missing connection looks like.
+      console.info("mock backend: feedback", { ...args.feedback, screenshot: args.feedback.screenshot?.length ?? null });
+      return { sent: !String(args.feedback.message).includes("offline") };
     default:
       throw new Error(`mock backend: unknown command ${command}`);
   }

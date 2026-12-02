@@ -1,4 +1,5 @@
 mod db;
+mod feedback;
 
 use std::sync::Mutex;
 
@@ -1185,6 +1186,7 @@ pub fn run() {
             std::fs::create_dir_all(&data_dir)?;
             let connection = db::open(&data_dir.join("astrologiprogrammet.db"))?;
             app.manage(Database(Mutex::new(connection)));
+            feedback::deliver_stored(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -1222,6 +1224,7 @@ pub fn run() {
             solar_fire_import,
             setting_get,
             setting_set,
+            feedback::feedback_send,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

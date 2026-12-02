@@ -1,0 +1,8 @@
+name = "astrologiprogrammet-feedback"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+# The private repository the issues are created in.
+GITHUB_REPO = "CurryDK/astrologiprogrammet-feedback"

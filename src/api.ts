@@ -39,6 +39,7 @@ import type {
   ResolvedTime,
   WheelRings,
 } from "./astro";
+import type { Feedback, FeedbackOutcome } from "./feedback";
 
 const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -170,4 +171,7 @@ export const api = {
 
   settingGet: (key: string) => call<string | null>("setting_get", { key }),
   settingSet: (key: string, value: string) => call<void>("setting_set", { key, value }),
+
+  /** Sends a message to the developer; kept and sent later when there is no connection. */
+  feedbackSend: (feedback: Feedback) => call<FeedbackOutcome>("feedback_send", { feedback }),
 };

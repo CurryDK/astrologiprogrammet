@@ -52,6 +52,7 @@ Rules that follow from the specification:
 
 | — | Planetcyklusser after the decision of 18 November 2026 | Done (v0.11.0). The menu "Synodiske cyklusser" is "Planetcyklusser" with two tabs sharing one reference moment; the synodic overview is unchanged. "Retrogradcyklusser": the four stations and the phase of Mercury to Pluto, and for the chosen planet its latest completed, current and next retrograde period, each with a timeline (`retroTimeline.ts`) and an event table. Stated choices (the decision leaves the calculation open): the shadow is the stretch between the two station degrees; sign entry is the last entry before the retrograde station, final exit the first exit after the direct station and any re-entry, which for slow planets can lie years away; a slow planet can be in two shadows at once ("Efterskygge og forskygge"); days are shown at the planet's nearest event on each side of the reference, across its periods. Proposed defaults awaiting feedback: overview table with one planet chosen at a time; events far from the period are named at the timeline's edge instead of drawn to scale; shadow amber, retrograde red, reference a dashed blue line. Durations in days are rejected and not shown |
 | — | Corrections of 24 November 2026 | Done (v0.11.1). Live Chart draws a conjunction between a natal planet and a transiting or progressed one as a line in the conjunction colour, now blue `#1565e0` (a stored `#444444`, the old default, follows it); never between two natal planets or two points of one outer layer. Pointing at a planet without lines fades every line; clicking one still does nothing. Co-presence: `sameSect` in the condition report names the pair "favored" (same sect) or "contrary"; the rating still follows `favored`, the chart's sect. The exact passes wrap. Stated choices: with lines drawn out to the planets, a conjunction line starts at the outer edge of the natal label so it does not cross the symbol; Mercury exactly on the Sun has no sect, so the parenthesis then says only benefic or malefic |
+| — | Send feedback | Done (v0.12.0). The relay is set up as `relay/README.md` describes (private issue repository, Cloudflare Worker, two repository secrets). "Send feedback" in the top bar: a message, "Noget virker ikke" or "Ønske eller forslag", with a picture of the whole page and the open chart attached unless unticked, plus version, view and settings. The backend stores it (`feedback_outbox`), posts it to the relay and sends what is left at the next start; undelivered messages are dropped after 60 days. The relay creates an issue in the private repository and stores the picture there as a file. Stated choices: the dialog opens at once and the picture is made in the background (it takes seconds); a build without `FEEDBACK_RELAY_URL`/`FEEDBACK_RELAY_KEY` refuses to send |
 
 ## Layout
 
@@ -76,9 +77,12 @@ crates/astro-core/   Pure Rust: all astronomy and astrological rules. No Tauri, 
   src/places.rs      offline place search over resources/places.tsv
   src/zodiac.rs      Sign, Body, ZodiacPoint, whole_sign_house
 src-tauri/           App shell: commands (src/lib.rs), SQLite storage (src/db.rs), updater
+  src/feedback.rs    "Send feedback": stores a message, posts it to the relay, retries at startup
+relay/               Cloudflare Worker that turns feedback into GitHub issues (worker.js, setup in README.md); not part of the app build
 src/                 React + TypeScript interface. Draws only; no astrological logic here.
   api.ts             Every backend call. astro.ts: types and Danish names. settings.tsx: remembered settings.
   UpdateBanner.tsx   Checks for a new version once at startup and offers to install it
+  FeedbackDialog.tsx The "Send feedback" button and dialog. feedback.ts: what a message holds, the picture of the page
   aspectFilter.ts    Which natal aspects the wheel and the table show: bodies switched on, angles per view
   conditionText.ts   Planetary Condition: matrix rows, rule and source texts, the reason of each condition
   chartAnalysis.ts   Chart Analysis: grouping by sect, column order, line texts; reads the condition report, decides nothing
@@ -143,5 +147,6 @@ Only release when asked. Installed copies pick up the newest release on next sta
 Notes:
 
 - The update signing key is at `%USERPROFILE%\.tauri\astrologiprogrammet.key` (no password) and in the repository secret `TAURI_SIGNING_PRIVATE_KEY`. If the secret must be set again, use Bash (`gh secret set NAME < file`); piping through PowerShell adds a byte-order mark that breaks signing.
+- "Send feedback" is built in at compile time from the repository secrets `FEEDBACK_RELAY_URL` and `FEEDBACK_RELAY_KEY`; the GitHub token itself lives only in the Worker (`relay/README.md`). Never put either in a tracked file.
 - The repository is public. Keep personal details out of tracked files, and keep `docs/` ignored. Commits use the GitHub no-reply address configured in this repository.
 - The project is AGPL-3.0-or-later because Swiss Ephemeris requires it.

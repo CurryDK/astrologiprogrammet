@@ -3,6 +3,8 @@ import { api, type AppInfo } from "./api";
 import type { ChartRecord, Folder } from "./astro";
 import { SettingsProvider } from "./settings";
 import { UpdateBanner } from "./UpdateBanner";
+import { FeedbackButton } from "./FeedbackDialog";
+import { viewLabel } from "./feedback";
 import { ArchiveView, type FolderFilter } from "./views/ArchiveView";
 import { ChangelogView } from "./views/ChangelogView";
 import { ChartForm } from "./views/ChartForm";
@@ -80,6 +82,7 @@ function App() {
         {tab("transit", "Transitter")}
         {tab("synodic", "Planetcyklusser")}
         {tab("settings", "Indstillinger")}
+        <FeedbackButton version={info?.version ?? null} view={viewLabel(view)} chart={current} />
         <button
           className={`version${view.name === "changelog" ? " selected" : ""}`}
           title="Se ændringsloggen"

@@ -13,6 +13,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.12.0",
+    date: "2026-12-02",
+    added: [
+      "“Send feedback” øverst til højre: skriv, hvad der ikke virker, eller hvad du ønsker dig, og tryk Send. Beskeden går direkte til udvikleren – der skal ikke bruges mail eller browser.",
+      "Sammen med beskeden sendes et billede af skærmen, som den så ud lige før, det åbne horoskop med fødselsdata, programmets version og dine indstillinger. Billedet og horoskopet kan fravælges med et flueben, før du sender.",
+      "Er der ingen internetforbindelse, bliver beskeden gemt og sendt automatisk, næste gang programmet starter.",
+    ],
+    changed: [],
+  },
+  {
     version: "0.11.1",
     date: "2026-11-25",
     added: [
