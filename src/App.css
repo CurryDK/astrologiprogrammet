@@ -1205,7 +1205,7 @@ span.ca-words {
   font-weight: 400;
 }
 
-.ca-planet h4 span:last-child {
+.ca-planet h4 .ca-role {
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.04em;

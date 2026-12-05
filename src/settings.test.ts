@@ -28,11 +28,12 @@ describe("mergeOver", () => {
 });
 
 describe("profection settings", () => {
-  it("default to the birth clock time, 28 February and clock times shown", () => {
+  it("default to the birth clock time, 28 February, clock times shown and the shown year's Time Lord", () => {
     expect(settingsFromStored({ orbs: { square: 5 } }).profections).toEqual({
       yearStart: "birthClockTime",
       leapDay: "february28",
       showTimes: true,
+      markTimeLord: "shownYear",
     });
   });
 
@@ -43,6 +44,10 @@ describe("profection settings", () => {
     const unknown = settingsFromStored({ profections: { yearStart: "sunrise", leapDay: "never" } });
     expect(unknown.profections.yearStart).toBe("birthClockTime");
     expect(unknown.profections.leapDay).toBe("february28");
+    expect(settingsFromStored({ profections: { markTimeLord: "off" } }).profections.markTimeLord).toBe("off");
+    expect(settingsFromStored({ profections: { markTimeLord: "always" } }).profections.markTimeLord).toBe(
+      "shownYear",
+    );
   });
 });
 

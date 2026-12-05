@@ -13,7 +13,7 @@ import {
   type YearStart,
 } from "../astro";
 import { RATING_NAMES } from "../conditionText";
-import { DEFAULT_SETTINGS, useSettings, type LayerLines, type ModernDecanRulers, type WheelOrientation } from "../settings";
+import { DEFAULT_SETTINGS, useSettings, type LayerLines, type ModernDecanRulers, type TimeLordMark, type WheelOrientation } from "../settings";
 
 /** Colours and orbs. Every change takes effect at once and is remembered. */
 export function SettingsView() {
@@ -367,6 +367,25 @@ export function SettingsView() {
                 </select>
               </td>
             </tr>
+            <tr>
+              <td>Time Lord i Chart Analysis og Planetary Condition</td>
+              <td>
+                <select
+                  aria-label="Time Lord i Chart Analysis og Planetary Condition"
+                  value={settings.profections.markTimeLord}
+                  onChange={(e) =>
+                    update((s) => ({
+                      ...s,
+                      profections: { ...s.profections, markTimeLord: e.target.value as TimeLordMark },
+                    }))
+                  }
+                >
+                  <option value="shownYear">Året, der vises under Profektioner</option>
+                  <option value="currentYear">Altid indeværende år</option>
+                  <option value="off">Vis ikke</option>
+                </select>
+              </td>
+            </tr>
           </tbody>
         </table>
         <label className="check">
@@ -384,7 +403,9 @@ export function SettingsView() {
         </label>
         <p className="muted">
           Standard er fødselsdagen ved fødselsklokkeslættet, 28. februar for fødte 29. februar, og
-          datoer med klokkeslæt. Datoer og klokkeslæt gælder fødestedets tidszone. Tiden mellem to
+          datoer med klokkeslæt, og Time Lord for året, der vises under Profektioner, markeres ved
+          planeten i Chart Analysis og Planetary Condition (ikke ved ukendt fødselstid). Datoer og
+          klokkeslæt gælder fødestedets tidszone. Tiden mellem to
           fødselsdage deles i 12 præcist lige lange måneder. For horoskoper uden kendt fødselstid
           vises kun datoer.
         </p>
