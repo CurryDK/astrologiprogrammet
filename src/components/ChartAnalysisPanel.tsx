@@ -48,6 +48,8 @@ type Props = {
   record: ChartRecord | CastSource;
   /** The year's Time Lord, marked in that planet's heading (Solar Return). */
   timeLord?: Body | null;
+  /** The words of that mark; "Årets Time Lord" unless another year is meant. */
+  timeLordLabel?: string;
 };
 
 /**
@@ -56,7 +58,7 @@ type Props = {
  * list of conditions per planet, grouped by sect. It reads the same report
  * as Planetary Condition and adds no rule, no score and no verdict.
  */
-export function ChartAnalysisPanel({ record, timeLord = null }: Props) {
+export function ChartAnalysisPanel({ record, timeLord = null, timeLordLabel = "Årets Time Lord" }: Props) {
   const { settings, update } = useSettings();
   const { colors, groups, analysisNeutral } = settings.condition;
   const { report, error } = useConditionReport(record);
@@ -231,8 +233,8 @@ export function ChartAnalysisPanel({ record, timeLord = null }: Props) {
               return (
                 <div key={planet.body} className="ca-planet">
                   <h4>
-                    {glyph(planet.body)} <span>{sectRoleOf(planet)}</span>
-                    {planet.body === timeLord && <span className="time-lord-mark">Årets Time Lord</span>}
+                    {glyph(planet.body)} <span className="ca-role">{sectRoleOf(planet)}</span>
+                    {planet.body === timeLord && <span className="time-lord-mark">{timeLordLabel}</span>}
                   </h4>
                   {lines.length === 0 ? (
                     <p className="muted ca-note">Ingen betingelser i de viste kategorier.</p>

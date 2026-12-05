@@ -30,20 +30,21 @@ function dayAndMonth(local: string): string {
 }
 
 /**
- * Annual and monthly profections of a natal chart (specification §7): the
- * year's Time Lord, a timeline of the 12 months and an overview table,
- * with navigation between profection years. Draws only; the backend
- * calculates.
+ * The profection year of a natal chart at an age, or the year that holds
+ * today when `age` is null. With `enabled` false nothing is fetched and the
+ * report stays null.
  */
-export function ProfectionPanel({ record }: { record: ChartRecord }) {
+export function useProfectionYear(record: ChartRecord, age: number | null, enabled = true) {
   const { settings } = useSettings();
-  const { yearStart, leapDay, showTimes } = settings.profections;
-  // null: the profection year that holds today.
-  const [age, setAge] = useState<number | null>(null);
+  const { yearStart, leapDay } = settings.profections;
   const [report, setReport] = useState<ProfectionReport | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!enabled) {
+      setReport(null);
+      return;
+    }
     let cancelled = false;
     api
       .profectionYear(birthInputOf(record), { yearStart, leapDay }, age)
@@ -58,7 +59,29 @@ export function ProfectionPanel({ record }: { record: ChartRecord }) {
     return () => {
       cancelled = true;
     };
-  }, [record, yearStart, leapDay, age]);
+  }, [record, yearStart, leapDay, age, enabled]);
+
+  return { report, error };
+}
+
+type Props = {
+  /** The age shown; null: the profection year that holds today. */
+  age: number | null;
+  onAgeChange: (age: number | null) => void;
+  /** The year at `age`, from `useProfectionYear`, so the chart view can share it. */
+  report: ProfectionReport | null;
+  error: string | null;
+};
+
+/**
+ * Annual and monthly profections of a natal chart (specification §7): the
+ * year's Time Lord, a timeline of the 12 months and an overview table,
+ * with navigation between profection years. Draws only; the backend
+ * calculates.
+ */
+export function ProfectionPanel({ age, onAgeChange: setAge, report, error }: Props) {
+  const { settings } = useSettings();
+  const { yearStart, showTimes } = settings.profections;
 
   if (error) {
     return (

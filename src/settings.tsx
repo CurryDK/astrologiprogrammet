@@ -73,6 +73,11 @@ export type Settings = {
     leapDay: LeapDayBirthday;
     /** Show clock times with the dates of the profection months. */
     showTimes: boolean;
+    /**
+     * Which year's Time Lord is marked in the planet headings of Chart
+     * Analysis and Planetary Condition at a natal chart.
+     */
+    markTimeLord: TimeLordMark;
   };
   /** Transits and Live Chart (specification §8, §9). */
   transits: {
@@ -158,6 +163,13 @@ export type Settings = {
 
 /** The view types that each remember their own open and closed boxes. */
 export type LayoutView = "natal" | "transit" | "live" | "solarReturn";
+
+/**
+ * Which year's Time Lord a natal chart marks in Chart Analysis and Planetary
+ * Condition: the profection year shown in its Profektioner box, the year
+ * that holds today, or none.
+ */
+export type TimeLordMark = "shownYear" | "currentYear" | "off";
 
 export type ModernDecanRulers = "modern" | "traditional";
 const MODERN_DECAN_RULERS: ModernDecanRulers[] = ["modern", "traditional"];
@@ -263,6 +275,10 @@ export const DEFAULT_SETTINGS: Settings = {
     leapDay: "february28",
     // The 12 equal months change at odd clock times, so they are shown.
     showTimes: true,
+    // Chart Analysis names "Time Lord" in a planet's heading without saying
+    // for which date. Proposed default: the year shown under Profektioner,
+    // which is the current year until its arrows are used.
+    markTimeLord: "shownYear",
   },
   transits: {
     // The specification gives no orb for transits. Proposed default: the
@@ -386,6 +402,7 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 const YEAR_STARTS: YearStart[] = ["birthClockTime", "midnight", "solarReturn"];
+const TIME_LORD_MARKS: TimeLordMark[] = ["shownYear", "currentYear", "off"];
 const LEAP_DAYS: LeapDayBirthday[] = ["february28", "march1"];
 
 const STORAGE_KEY = "settings";
@@ -439,6 +456,9 @@ export function settingsFromStored(stored: unknown): Settings {
   }
   if (!LEAP_DAYS.includes(profections.leapDay)) {
     profections.leapDay = DEFAULT_SETTINGS.profections.leapDay;
+  }
+  if (!TIME_LORD_MARKS.includes(profections.markTimeLord)) {
+    profections.markTimeLord = DEFAULT_SETTINGS.profections.markTimeLord;
   }
   const transits = { ...settings.transits };
   if (!STEP_UNITS.includes(transits.stepUnit)) {

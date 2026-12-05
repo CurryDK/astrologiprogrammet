@@ -66,6 +66,8 @@ type Props = {
   record: ChartRecord | CastSource;
   /** The year's Time Lord, marked at that planet's name (Solar Return). */
   timeLord?: Body | null;
+  /** The words of that mark; "Årets Time Lord" unless another year is meant. */
+  timeLordLabel?: string;
 };
 
 /**
@@ -74,7 +76,7 @@ type Props = {
  * and details per planet that fold out. Every condition is a separate
  * fact; there is no score. Draws only; the backend decides.
  */
-export function ConditionPanel({ record, timeLord = null }: Props) {
+export function ConditionPanel({ record, timeLord = null, timeLordLabel = "Årets Time Lord" }: Props) {
   const { settings, update } = useSettings();
   const { colors, groups } = settings.condition;
   const { report, error } = useConditionReport(record);
@@ -151,7 +153,7 @@ export function ConditionPanel({ record, timeLord = null }: Props) {
                 <th
                   key={planet.body}
                   className={`glyph${planet.body === timeLord ? " time-lord-column" : ""}`}
-                  title={`${POINT_NAMES[planet.body]}${planet.body === timeLord ? " · årets Time Lord" : ""}`}
+                  title={`${POINT_NAMES[planet.body]}${planet.body === timeLord ? ` · ${timeLordLabel}` : ""}`}
                 >
                   <span style={{ color: settings.colors.bodies[planet.body] }}>
                     {POINT_GLYPHS[planet.body]}
@@ -243,7 +245,7 @@ export function ConditionPanel({ record, timeLord = null }: Props) {
           >
             <summary>
               {glyph(planet.body)} {POINT_NAMES[planet.body]}
-              {planet.body === timeLord && <span className="time-lord-mark">Årets Time Lord</span>}
+              {planet.body === timeLord && <span className="time-lord-mark">{timeLordLabel}</span>}
               <span className="muted">
                 {" "}
                 · <span className="glyph-inline">{SIGN_GLYPHS[planet.sign]}</span> {SIGN_NAMES[planet.sign]} ·{" "}

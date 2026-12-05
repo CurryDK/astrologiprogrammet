@@ -25,7 +25,8 @@ import { LotAspectTable } from "../components/LotAspectTable";
 import { LotSymbol, LotsTable } from "../components/LotsTable";
 import { Box, PanelBoard, ResetLayoutButton } from "../components/PanelBoard";
 import { PositionsTable } from "../components/PositionsTable";
-import { ProfectionPanel } from "../components/ProfectionPanel";
+import { ProfectionPanel, useProfectionYear } from "../components/ProfectionPanel";
+import { markedTimeLord } from "../timeLordMark";
 import { useSettings } from "../settings";
 
 type Props = {
@@ -47,6 +48,12 @@ export function ChartView({ record, onEdit, onLive, onSolarReturn, onReport, onD
   const [computed, setComputed] = useState<ComputedChart | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // The age shown under Profektioner; null: the year that holds today.
+  const [profectionAge, setProfectionAge] = useState<number | null>(null);
+  const mark = settings.profections.markTimeLord;
+  const shownYear = useProfectionYear(record, profectionAge);
+  const currentYear = useProfectionYear(record, null, mark === "currentYear" && profectionAge !== null);
+  const timeLord = markedTimeLord(mark, shownYear.report, currentYear.report);
 
   useEffect(() => {
     let cancelled = false;
@@ -370,9 +377,14 @@ export function ChartView({ record, onEdit, onLive, onSolarReturn, onReport, onD
               </table>
             </Box>
 
-            <ChartAnalysisPanel record={record} />
-            <ConditionPanel record={record} />
-            <ProfectionPanel record={record} />
+            <ChartAnalysisPanel record={record} timeLord={timeLord?.body} timeLordLabel={timeLord?.label} />
+            <ConditionPanel record={record} timeLord={timeLord?.body} timeLordLabel={timeLord?.label} />
+            <ProfectionPanel
+              age={profectionAge}
+              onAgeChange={setProfectionAge}
+              report={shownYear.report}
+              error={shownYear.error}
+            />
             <LifeEventsPanel record={record} onJump={onLive} jumpLabel="Vis i Live Chart" />
         </PanelBoard>
       )}
