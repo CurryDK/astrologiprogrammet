@@ -23,7 +23,16 @@ import "./App.css";
 type View =
   | { name: "start" | "archive" | "transit" | "synodic" | "settings" | "changelog" }
   /** A report or search of a natal chart. */
-  | { name: "report"; kind: ReportKind; id: number }
+  | {
+      name: "report";
+      kind: ReportKind;
+      id: number;
+      /**
+       * Opened from Live Chart: the moment it showed, as UTC and as the
+       * local date and clock time shown there. Back returns to that moment.
+       */
+      fromLive?: LiveMoment;
+    }
   | { name: "chart"; id: number }
   /** Solar Return of a natal chart. */
   | { name: "solarReturn"; id: number }
@@ -33,6 +42,9 @@ type View =
   | { name: "form"; id: number | null };
 
 export type ReportKind = "yearLord" | "timing" | "search" | "synodic";
+
+/** A moment shown in Live Chart, handed to a report opened from there. */
+export type LiveMoment = { utc: string; date: string; time: string };
 
 function App() {
   const [view, setView] = useState<View>({ name: "start" });
@@ -153,6 +165,7 @@ function App() {
             record={current}
             initialAt={view.at}
             onBack={() => setView({ name: "chart", id: view.id })}
+            onTiming={(moment) => setView({ name: "report", kind: "timing", id: view.id, fromLive: moment })}
             onRectified={async (saved, at) => {
               await reload();
               // Stay on the same moment, with the saved chart.
@@ -179,9 +192,16 @@ function App() {
         )}
         {view.name === "report" && current && view.kind === "timing" && (
           <AspectTimingView
-            key={view.id}
+            key={`${view.id}-${view.fromLive?.utc ?? ""}`}
             record={current}
-            onBack={() => setView({ name: "chart", id: view.id })}
+            initialMoment={view.fromLive ?? null}
+            onBack={() =>
+              setView(
+                view.fromLive
+                  ? { name: "live", id: view.id, at: view.fromLive.utc }
+                  : { name: "chart", id: view.id },
+              )
+            }
             onLive={(at) => setView({ name: "live", id: view.id, at })}
           />
         )}

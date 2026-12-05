@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { LiveMoment } from "../App";
 import { api } from "../api";
 import {
   ASPECT_GLYPHS,
@@ -24,6 +25,12 @@ import { GROUP_LABELS } from "./EventSearchView";
 
 type Props = {
   record: ChartRecord;
+  /**
+   * Opened from Live Chart: the reference moment is the one shown there,
+   * and the report runs at once. Null: the reference moment is now.
+   */
+  initialMoment: LiveMoment | null;
+  /** Back to the natal chart, or to Live Chart when opened from there. */
   onBack: () => void;
   /** Open the Live Chart at a UTC instant. */
   onLive: (at: string) => void;
@@ -77,14 +84,14 @@ function periodDays(period: AspectCourse["periods"][number]): number | null {
  * it enters the orb, every exact pass, when it leaves the orb, and the
  * time within orb with interrupted stays listed separately.
  */
-export function AspectTimingView({ record, onBack, onLive }: Props) {
+export function AspectTimingView({ record, initialMoment, onBack, onLive }: Props) {
   const { settings, update } = useSettings();
   const zone = localZone();
   const groups = settings.timing.groups;
   const [period, setPeriod] = useState<Period>("active");
   // The reference moment; an empty date means now.
-  const [date, setDate] = useState("");
-  const [time, setTime] = useState("12:00");
+  const [date, setDate] = useState(initialMoment?.date ?? "");
+  const [time, setTime] = useState(initialMoment?.time ?? "12:00");
   const [start, setStart] = useState(() => new Date().toISOString().slice(0, 10));
   const [end, setEnd] = useState(() => later(new Date().toISOString(), 0, 1).slice(0, 10));
   const [choice, setChoice] = useState(() => defaultPointChoice(settings));
@@ -141,6 +148,15 @@ export function AspectTimingView({ record, onBack, onLive }: Props) {
     }
   }
 
+  // Opened from Live Chart: show the aspects active at its moment straight away.
+  const ranOnOpen = useRef(false);
+  useEffect(() => {
+    if (initialMoment && !ranOnOpen.current) {
+      ranOnOpen.current = true;
+      run();
+    }
+  }, []);
+
   return (
     <div className="report-view">
       <header className="chart-header">
@@ -148,7 +164,7 @@ export function AspectTimingView({ record, onBack, onLive }: Props) {
           <h1>Aspekttidsrapport · {record.name}</h1>
         </div>
         <div className="actions">
-          <button onClick={onBack}>Natalhoroskop</button>
+          <button onClick={onBack}>{initialMoment ? "Tilbage til Live Chart" : "Natalhoroskop"}</button>
         </div>
       </header>
 

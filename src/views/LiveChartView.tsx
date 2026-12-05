@@ -40,12 +40,15 @@ import {
 } from "../liveFilter";
 import { formatShift, minutesBetween, shiftClock, type BirthClock } from "../rectification";
 import { useSettings, type Settings } from "../settings";
+import type { LiveMoment } from "../App";
 
 type Props = {
   record: ChartRecord;
   /** UTC instant to open at; null opens at the present moment. */
   initialAt: string | null;
   onBack: () => void;
+  /** Open the aspect timing report at the moment shown. */
+  onTiming: (moment: LiveMoment) => void;
   /**
    * A rectified birth time was saved, as a new chart or over this one.
    * `at` is the moment the Live Chart shows, to stay on.
@@ -76,7 +79,7 @@ const RECTIFY_STEPS: [string, number][] = [
  * follow it. The birth time can be adjusted here for rectification while
  * the moment stands still.
  */
-export function LiveChartView({ record, initialAt, onBack, onRectified }: Props) {
+export function LiveChartView({ record, initialAt, onBack, onTiming, onRectified }: Props) {
   const { settings, update } = useSettings();
   const zone = localZone();
   const [natal, setNatal] = useState<ComputedChart | null>(null);
@@ -244,6 +247,15 @@ export function LiveChartView({ record, initialAt, onBack, onRectified }: Props)
     });
   }
 
+  /**
+   * Opens the aspect timing report with the shown moment as its reference
+   * moment, to the minute, in the time zone it is shown in.
+   */
+  function openTiming() {
+    if (!live) return;
+    onTiming({ utc: live.at.utc, date: live.at.local.slice(0, 10), time: live.at.local.slice(11, 16) });
+  }
+
   return (
     <div className="chart-view live-chart">
       <header className="chart-header">
@@ -316,12 +328,25 @@ export function LiveChartView({ record, initialAt, onBack, onRectified }: Props)
             onGoTo={goTo}
             extra={
               record.id !== null && (
-                <button
-                  onClick={saveAsEvent}
-                  title="Opretter en livsbegivenhed med det viste tidspunkt; navn, dato og klokkeslæt kan rettes, før den gemmes"
-                >
-                  Gem som livsbegivenhed
-                </button>
+                <>
+                  <button
+                    onClick={saveAsEvent}
+                    title="Opretter en livsbegivenhed med det viste tidspunkt; navn, dato og klokkeslæt kan rettes, før den gemmes"
+                  >
+                    Gem som livsbegivenhed
+                  </button>
+                  <button
+                    onClick={openTiming}
+                    disabled={changed}
+                    title={
+                      changed
+                        ? "Rapporten regner med det gemte fødselstidspunkt. Gem eller fortryd justeringen først"
+                        : "Åbner aspekttidsrapporten med det viste tidspunkt som referencetidspunkt"
+                    }
+                  >
+                    Aspekttid for tidspunktet
+                  </button>
+                </>
               )
             }
           />
