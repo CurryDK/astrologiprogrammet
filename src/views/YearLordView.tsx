@@ -28,7 +28,9 @@ import {
   type SolarReturn,
 } from "../astro";
 import { analysisLines } from "../chartAnalysis";
+import { OrbFilterControl, YearTimeline } from "../components/ReportTimelines";
 import { RATING_NAMES } from "../conditionText";
+import { orbWithin } from "../reportTimeline";
 import { defaultPointChoice, eventText } from "../eventText";
 import { useSettings } from "../settings";
 
@@ -94,7 +96,8 @@ function emptySearch(start: string, end: string, angleMethod: SearchOptions["ang
  * score and no verdict.
  */
 export function YearLordView({ record, onBack, onLive }: Props) {
-  const { settings } = useSettings();
+  const { settings, update } = useSettings();
+  const orbFilter = settings.yearLord.orbFilter;
   const zone = localZone();
   // null: the profection year that holds today.
   const [age, setAge] = useState<number | null>(null);
@@ -203,29 +206,40 @@ export function YearLordView({ record, onBack, onLive }: Props) {
 
   /** The aspects of one planet to the other bodies of the same chart. */
   const aspectsOf = (aspects: Aspect[], body: Body) => {
-    const found = aspects.filter(
+    const all = aspects.filter(
       (aspect) => (aspect.a === body || aspect.b === body) && isBody(aspect.a) && isBody(aspect.b),
     );
-    if (found.length === 0) return <p className="muted">Ingen aspekter inden for orb.</p>;
+    const found = orbFilter.on ? all.filter((aspect) => orbWithin(aspect.orb, orbFilter.max)) : all;
+    const hidden = all.length - found.length;
+    const hiddenNote = hidden > 0 && (
+      <p className="muted">
+        {hidden} {hidden === 1 ? "aspekt" : "aspekter"} med større orb end {formatOrb(orbFilter.max)} er skjult af
+        orb-filteret.
+      </p>
+    );
+    if (found.length === 0) return hiddenNote || <p className="muted">Ingen aspekter inden for orb.</p>;
     return (
-      <ul className="report-list">
-        {found.map((aspect) => {
-          const other = (aspect.a === body ? aspect.b : aspect.a) as Body;
-          return (
-            <li key={`${aspect.a}-${aspect.b}`}>
-              <span
-                className="glyph-inline"
-                style={{ color: settings.colors.aspects[aspect.kind] }}
-                title={ASPECT_NAMES[aspect.kind]}
-              >
-                {ASPECT_GLYPHS[aspect.kind]}
-              </span>{" "}
-              {glyph(other)} {POINT_NAMES[other]} · {formatOrb(aspect.orb)} {aspect.applying ? "A" : "S"}
-              {aspect.outOfSign && " · ude af tegn"}
-            </li>
-          );
-        })}
-      </ul>
+      <>
+        <ul className="report-list">
+          {found.map((aspect) => {
+            const other = (aspect.a === body ? aspect.b : aspect.a) as Body;
+            return (
+              <li key={`${aspect.a}-${aspect.b}`}>
+                <span
+                  className="glyph-inline"
+                  style={{ color: settings.colors.aspects[aspect.kind] }}
+                  title={ASPECT_NAMES[aspect.kind]}
+                >
+                  {ASPECT_GLYPHS[aspect.kind]}
+                </span>{" "}
+                {glyph(other)} {POINT_NAMES[other]} · {formatOrb(aspect.orb)} {aspect.applying ? "A" : "S"}
+                {aspect.outOfSign && " · ude af tegn"}
+              </li>
+            );
+          })}
+        </ul>
+        {hiddenNote}
+      </>
     );
   };
 
@@ -349,6 +363,23 @@ export function YearLordView({ record, onBack, onLive }: Props) {
 
       {report && year && lord && (
         <>
+          <OrbFilterControl
+            label="Vis kun natale og Solar Return-aspekter med orb højst"
+            filter={orbFilter}
+            onChange={(next) => update((s) => ({ ...s, yearLord: { orbFilter: next } }))}
+          />
+          <details className="panel report-section" open>
+            <summary>Tidslinje</summary>
+            <YearTimeline
+              year={year}
+              lord={lord}
+              toLord={report.toLord.events}
+              byLord={report.byLord.events}
+              currentMonth={report.profection.currentMonth}
+              onLive={onLive}
+            />
+          </details>
+
           <details className="panel report-section" open>
             <summary>Profektioner</summary>
             <h3>Årlig profektion</h3>

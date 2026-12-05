@@ -26,6 +26,9 @@ import {
   type YearStart,
 } from "./astro";
 
+/** A report's orb filter: when on, only aspects within `max` degrees are shown. */
+export type OrbFilter = { on: boolean; max: number };
+
 export type Settings = {
   orbs: Orbs;
   colors: {
@@ -129,7 +132,19 @@ export type Settings = {
     };
   };
   /** Aspect timing report (decision of 18 November 2026, point 10). */
-  timing: { groups: AspectGroups };
+  timing: {
+    groups: AspectGroups;
+    /**
+     * Show only aspects that come within `max` degrees of exact in the
+     * period. A display filter suggested in the decision of 18 November
+     * 2026; off by default, 1° when switched on (stated choice).
+     */
+    orbFilter: OrbFilter;
+    /** The time axis of the graphic timeline: all of the shown courses, or the period alone. */
+    timelineAxis: "courses" | "period";
+  };
+  /** Year-lord report: the orb filter of its natal and Solar Return aspects. */
+  yearLord: { orbFilter: OrbFilter };
   /**
    * Where aspect lines between the layers of a Live Chart are drawn. The key
    * was `layerLines` up to version 0.10.0; it was renamed so the new default
@@ -310,7 +325,10 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   timing: {
     groups: { transitToNatal: true, transitToTransit: false, progressedToNatal: true, progressedToProgressed: false },
+    orbFilter: { on: false, max: 1 },
+    timelineAxis: "courses",
   },
+  yearLord: { orbFilter: { on: false, max: 1 } },
   // Decision 9 says lines go "directly from planet to planet". Feedback of
   // 18 November 2026 with a reference picture: the line runs from the natal
   // planet out to the transiting or progressed planet outside the circle

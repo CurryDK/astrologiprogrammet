@@ -693,6 +693,10 @@ pub struct AspectCourse {
     pub exact: Vec<DateTime<Utc>>,
     /// Days within orb, the periods added up; those without a known end are left out.
     pub days_in_orb: f64,
+    /// The smallest distance from exact at any time in the period (at the
+    /// reference moment when the period is that moment alone); 0 when it is
+    /// exact in the period. What the reports' orb filter compares with.
+    pub closest_orb: f64,
     pub uncertain: bool,
 }
 
@@ -711,15 +715,32 @@ struct Walk {
     borders: Vec<(f64, bool)>,
     /// Where the walk forwards in time stopped.
     end: f64,
+    /// The smallest distance from exact within the period the walk was given.
+    closest: f64,
 }
 
 impl Sky<'_> {
     /// Follows an aspect both ways from `from` until the points are far
-    /// apart, noting exact passes and crossings of the orb.
-    fn walk(&self, a: LayerPoint, b: LayerPoint, offset: f64, orb: f64, from: f64, limits: (f64, f64)) -> Walk {
+    /// apart, noting exact passes, crossings of the orb, and how close it
+    /// comes to exact within `period`.
+    #[allow(clippy::too_many_arguments)]
+    fn walk(
+        &self,
+        a: LayerPoint,
+        b: LayerPoint,
+        offset: f64,
+        orb: f64,
+        from: f64,
+        limits: (f64, f64),
+        period: (f64, f64),
+    ) -> Walk {
         let other = Other::Point(b);
-        let mut walk = Walk { exact: Vec::new(), borders: Vec::new(), end: from };
+        let mut walk = Walk { exact: Vec::new(), borders: Vec::new(), end: from, closest: f64::INFINITY };
         let Ok(start) = self.reading(a, other, from) else { return walk };
+        let within = |jd: f64| jd >= period.0 && jd <= period.1;
+        if within(start.jd) {
+            walk.closest = start.distance(offset).abs();
+        }
         for direction in [-1.0, 1.0] {
             let mut previous = start;
             loop {
@@ -734,10 +755,30 @@ impl Sky<'_> {
                 let Ok(next) = self.reading(a, other, jd) else { break };
                 let (earlier, later) = if direction < 0.0 { (next, previous) } else { (previous, next) };
                 let points = self.stretch(a, other, earlier, later);
+                // Between two of these readings the distance only grows or
+                // shrinks, so the closest approach in the period is at one
+                // of them, at an edge of the period, or at an exact pass.
+                for point in &points {
+                    if within(point.jd) {
+                        walk.closest = walk.closest.min(point.distance(offset).abs());
+                    }
+                }
+                for edge in [period.0, period.1] {
+                    if edge > earlier.jd
+                        && edge < later.jd
+                        && let Ok(reading) = self.reading(a, other, edge)
+                    {
+                        walk.closest = walk.closest.min(reading.distance(offset).abs());
+                    }
+                }
                 for pair in points.windows(2) {
                     let (d0, d1) = (pair[0].distance(offset), pair[1].distance(offset));
                     if d0.abs() < 90.0 && d1.abs() < 90.0 && (d0 < 0.0) != (d1 < 0.0) {
-                        walk.exact.push(self.bisect(a, other, pair[0], pair[1], |r| r.distance(offset)).jd);
+                        let pass = self.bisect(a, other, pair[0], pair[1], |r| r.distance(offset)).jd;
+                        if within(pass) {
+                            walk.closest = 0.0;
+                        }
+                        walk.exact.push(pass);
                     }
                     let inside = |r: &Reading| r.distance(offset).abs() - orb;
                     if (inside(&pair[0]) <= 0.0) != (inside(&pair[1]) <= 0.0) {
@@ -831,7 +872,7 @@ pub fn courses(natal: &Chart, options: &CourseOptions) -> Result<CourseResult, E
                         } else {
                             continue;
                         };
-                        let walk = sky.walk(*mover, other, *offset, orb, from, limits);
+                        let walk = sky.walk(*mover, other, *offset, orb, from, limits, (start, end));
                         done_until = walk.end.max(times[i]);
 
                         // Pair the crossings into stays within the orb.
@@ -888,6 +929,8 @@ pub fn courses(natal: &Chart, options: &CourseOptions) -> Result<CourseResult, E
                                 periods,
                                 exact: walk.exact.iter().map(|jd| utc_of(*jd)).collect(),
                                 days_in_orb,
+                                // A course is only kept when it is within orb in the period.
+                                closest_orb: walk.closest.min(orb),
                                 uncertain: !known && (depends_on_birth_time(*mover) || depends_on_birth_time(other)),
                             },
                         ));
@@ -1257,6 +1300,27 @@ mod tests {
             let apart = signed(sky.at(course.a, jd).unwrap().0 - sky.at(course.b, jd).unwrap().0).abs();
             assert!((apart - 7.0).abs() < 1e-4, "{apart}");
         }
+    }
+
+    #[test]
+    fn the_closest_approach_is_measured_within_the_period() {
+        let natal = natal();
+        let exact = return_moment(natal.utc, 64).unwrap();
+        // At a single moment: the orb then.
+        let at = exact - Duration::days(3);
+        let course = &courses(&natal, &course_options(at)).unwrap().courses[0];
+        assert!((course.closest_orb - course.orb.unwrap()).abs() < 1e-9);
+        // A period that holds the exact pass: 0.
+        let options = CourseOptions { end: exact + Duration::days(1), ..course_options(at) };
+        assert_eq!(courses(&natal, &options).unwrap().courses[0].closest_orb, 0.0);
+        // A period that ends two days before exact: about 2° (the Sun moves a degree a day).
+        let options = CourseOptions {
+            start: exact - Duration::days(5),
+            end: exact - Duration::days(2),
+            ..course_options(exact - Duration::days(5))
+        };
+        let closest = courses(&natal, &options).unwrap().courses[0].closest_orb;
+        assert!((closest - 2.0).abs() < 0.1, "{closest}");
     }
 
     #[test]

@@ -434,6 +434,8 @@ export type AspectCourse = {
   exact: Moment[];
   /** Days within orb, the periods with both ends added up. */
   daysInOrb: number;
+  /** The smallest distance from exact in the period (at the reference moment for a single moment); 0 when exact in it. */
+  closestOrb: number;
   uncertain: boolean;
 };
 

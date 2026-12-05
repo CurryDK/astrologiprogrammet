@@ -1966,3 +1966,85 @@ button.link:hover {
   padding-top: 8px;
   border-top: 1px solid #ececf0;
 }
+
+/* Graphic timelines of the aspect timing and year-lord reports */
+.report-timeline {
+  margin: 8px 0 12px;
+}
+
+.report-timeline svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 1300px;
+}
+
+.report-timeline text {
+  fill: #2b2a30;
+}
+
+.report-timeline-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.report-ticks line {
+  stroke: #e3e2e8;
+  stroke-width: 1;
+}
+
+.report-ticks line.major {
+  stroke: #b9b7c0;
+}
+
+.report-ticks text {
+  fill: #6b6874;
+}
+
+.report-period {
+  fill: #2f5fb3;
+  fill-opacity: 0.06;
+}
+
+.report-stripe {
+  fill: #f6f5f9;
+}
+
+.report-exact {
+  cursor: pointer;
+  stroke: #2b2a30;
+  stroke-width: 0.8;
+}
+
+.report-station {
+  fill: #2b2a30;
+}
+
+.report-sign {
+  fill: #fff;
+  stroke-width: 1.4;
+}
+
+.report-month {
+  fill: #ecebf1;
+}
+
+.report-month.even {
+  fill: #dedce6;
+}
+
+.report-month.current {
+  stroke: #2f5fb3;
+  stroke-width: 1.5;
+}
+
+.orb-filter {
+  margin: 8px 0 2px;
+}
+
+.orb-filter input[type="number"] {
+  width: 5em;
+}
