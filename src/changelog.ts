@@ -13,6 +13,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.13.0",
+    date: "2026-12-05",
+    added: [
+      "Live Chart: knappen “Aspekttid for tidspunktet” åbner aspekttidsrapporten med det viste tidspunkt og viser straks de aspekter, der er aktive på det tidspunkt. “Tilbage til Live Chart” vender tilbage til samme tidspunkt. Knappen kan ikke bruges, mens en ikke-gemt justering af fødselstidspunktet vises.",
+      "Natalhoroskop: årets Time Lord markeres ved planetens overskrift i Chart Analysis og Planetary Condition. Under Indstillinger kan du vælge, om det er året, der vises under Profektioner, altid indeværende år, eller om markeringen skal skjules.",
+      "Aspekttid og Årshersker har fået en grafisk tidslinje. I Aspekttid vises hvert aspekt som en linje med perioderne inden for orb og de eksakte passager, som kan klikkes for at åbne Live Chart på tidspunktet. I Årshersker vises profektionsåret med måneder, månedsherskere og transitterne.",
+      "Aspekttid og Årshersker har fået et orbfilter, så kun aspekter inden for en valgt orb vises. Filteret er slået fra som standard og bruger 1°, når det slås til.",
+    ],
+    changed: [],
+  },
+  {
     version: "0.12.1",
     date: "2026-12-02",
     added: [],
