@@ -19,6 +19,8 @@ import {
   type ZodiacPoint,
 } from "../astro";
 import { PointFilter } from "../components/PointFilter";
+import { CourseTimeline, OrbFilterControl } from "../components/ReportTimelines";
+import { withinOrb } from "../reportTimeline";
 import { defaultPointChoice, formatDays, layerPointName } from "../eventText";
 import { useSettings } from "../settings";
 import { GROUP_LABELS } from "./EventSearchView";
@@ -157,6 +159,9 @@ export function AspectTimingView({ record, initialMoment, onBack, onLive }: Prop
     }
   }, []);
 
+  const shown = result ? withinOrb(result.courses, settings.timing.orbFilter) : null;
+  const hidden = result && shown ? result.courses.length - shown.length : 0;
+
   return (
     <div className="report-view">
       <header className="chart-header">
@@ -238,6 +243,15 @@ export function AspectTimingView({ record, initialMoment, onBack, onLive }: Prop
             Orb: transitter {formatOrb(settings.transits.orb)}, progressioner{" "}
             {formatOrb(settings.progressions.orb)} (ændres under Indstillinger).
           </p>
+          <OrbFilterControl
+            label="Vis kun aspekter, der kommer inden for"
+            filter={settings.timing.orbFilter}
+            onChange={(orbFilter) => update((s) => ({ ...s, timing: { ...s.timing, orbFilter } }))}
+          />
+          <p className="muted legend">
+            Filteret skjuler aspekter, der i perioden (eller på referencetidspunktet) ikke kommer så tæt på
+            eksakt. Det virker straks på en vist rapport.
+          </p>
           <div className="actions">
             <button className="primary" onClick={run} disabled={busy}>
               {busy ? "Beregner …" : "Vis rapport"}
@@ -253,10 +267,16 @@ export function AspectTimingView({ record, initialMoment, onBack, onLive }: Prop
 
       {error && <p className="error">Beregningen mislykkedes: {error}</p>}
 
-      {result && (
+      {result && shown && (
         <section className="panel">
           <h2>
-            {result.courses.length} {result.courses.length === 1 ? "aspekt" : "aspekter"}
+            {shown.length} {shown.length === 1 ? "aspekt" : "aspekter"}
+            {hidden > 0 && (
+              <span className="muted">
+                {" "}
+                · {hidden} skjult af orb-filteret ({formatOrb(settings.timing.orbFilter.max)})
+              </span>
+            )}
           </h2>
           <p className="muted">
             Referencetidspunkt: {formatMomentLong(result.at)}
@@ -269,7 +289,21 @@ export function AspectTimingView({ record, initialMoment, onBack, onLive }: Prop
               vælg en kortere periode eller færre objekter.
             </p>
           )}
-          {result.courses.length > 0 && (
+          {shown.length > 0 && (
+            <details className="report-section" open>
+              <summary>Tidslinje</summary>
+              <CourseTimeline
+                courses={shown}
+                at={result.at}
+                start={result.start}
+                end={result.end}
+                axisChoice={settings.timing.timelineAxis}
+                onAxisChoice={(timelineAxis) => update((s) => ({ ...s, timing: { ...s.timing, timelineAxis } }))}
+                onLive={onLive}
+              />
+            </details>
+          )}
+          {shown.length > 0 && (
             <table className="report-table timing-table">
               <thead>
                 <tr>
@@ -283,7 +317,7 @@ export function AspectTimingView({ record, initialMoment, onBack, onLive }: Prop
                 </tr>
               </thead>
               <tbody>
-                {result.courses.map((course, index) => {
+                {shown.map((course, index) => {
                   const first = course.periods[0];
                   const last = course.periods[course.periods.length - 1];
                   const complete = course.periods.every((p) => p.enter && p.leave);
