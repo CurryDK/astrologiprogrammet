@@ -417,10 +417,16 @@ function passesFor(args: Record<string, any>): Moment[] {
   return days.map((d) => moment(exact + d * 86_400_000));
 }
 
-let nextEventId = 3;
+let nextEventId = 10;
 const events: LifeEvent[] = [
   { id: 1, chartId: 1, title: "Bryllup", year: 1988, month: 6, day: 18, time: "14:00", zone: "Europe/Copenhagen", note: "" },
   { id: 2, chartId: 1, title: "Flyttede til Aarhus", year: 1995, month: null, day: null, time: null, zone: "Europe/Copenhagen", note: "" },
+  { id: 3, chartId: 1, title: "Første job", year: 1982, month: 8, day: 1, time: null, zone: "Europe/Copenhagen", note: "" },
+  { id: 4, chartId: 1, title: "Søn født", year: 1990, month: 3, day: 12, time: "06:40", zone: "Europe/Copenhagen", note: "Rigshospitalet" },
+  { id: 5, chartId: 1, title: "Ny stilling", year: 1998, month: 9, day: null, time: null, zone: "Europe/Copenhagen", note: "" },
+  { id: 6, chartId: 1, title: "Skilsmisse", year: 2004, month: 2, day: 27, time: null, zone: "Europe/Copenhagen", note: "" },
+  { id: 7, chartId: 1, title: "Flyttede til København", year: 2007, month: 5, day: 1, time: "12:00", zone: "Europe/Copenhagen", note: "" },
+  { id: 8, chartId: 1, title: "Operation", year: 2019, month: 11, day: 4, time: "09:15", zone: "Europe/Copenhagen", note: "" },
 ];
 
 /** A made-up Solar Fire file: whatever file is chosen, these charts are in it. */

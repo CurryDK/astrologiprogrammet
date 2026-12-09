@@ -156,6 +156,8 @@ export type Settings = {
    * reaches settings that were saved as a whole.
    */
   layerLineEnds: LayerLines;
+  /** The life events list: newest first instead of oldest first (feedback, issue #4). */
+  eventsNewestFirst: boolean;
   /** Planetary Condition (specification §6). */
   condition: {
     /** Greatest distance from the Sun, in degrees, for each state; inclusive. */
@@ -351,6 +353,7 @@ export const DEFAULT_SETTINGS: Settings = {
   // (default). Still offered: between the exact degrees on the inner
   // circle, or from each layer's own ring.
   layerLineEnds: "planets",
+  eventsNewestFirst: false,
   condition: {
     // Decided 14 November 2026: cazimi within 1°, combust to 8°, under
     // the beams to 15°, each adjustable.
