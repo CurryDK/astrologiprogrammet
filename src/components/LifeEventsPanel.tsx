@@ -9,6 +9,8 @@ import {
   type EventPrecision,
   type LifeEvent,
 } from "../astro";
+import { groupByDecade } from "../lifeEvents";
+import { useSettings } from "../settings";
 import { Box } from "./PanelBoard";
 
 type Props = {
@@ -49,6 +51,24 @@ const PRECISION_NAMES: Record<EventPrecision, string> = {
   month: "Kun måned og år",
   year: "Kun årstal",
 };
+
+/** Pencil and trash-can icons for "Rediger" and "Slet" (issue #4). */
+function PencilIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+      <path d="M11.2 2.3l2.5 2.5-8.1 8.1-3.2.7.7-3.2z" />
+      <path d="M9.6 3.9l2.5 2.5" />
+    </svg>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2.5 4h11M6.2 4V2.5h3.6V4M3.8 4l.7 9.5h7l.7-9.5M6.6 6.5v4.8M9.4 6.5v4.8" />
+    </svg>
+  );
+}
 
 const pad = (n: number, width = 2) => String(n).padStart(width, "0");
 
@@ -123,6 +143,11 @@ export function LifeEventsPanel({ record, onJump, jumpLabel, prefill }: Props) {
   const [confirmingDelete, setConfirmingDelete] = useState<number | null>(null);
   /** Dates picked for events without a full date, by event id. Not stored. */
   const [picked, setPicked] = useState<Record<number, string>>({});
+  /** Decades folded together, by their first year. Not stored: all open at the start. */
+  const [closed, setClosed] = useState<Set<number>>(new Set());
+  const [query, setQuery] = useState("");
+  const { settings, update } = useSettings();
+  const newestFirst = settings.eventsNewestFirst;
 
   const reload = useCallback(async () => {
     if (chartId === null) return;
@@ -154,6 +179,21 @@ export function LifeEventsPanel({ record, onJump, jumpLabel, prefill }: Props) {
 
   if (chartId === null) return null;
 
+  const groups = groupByDecade(events, query, newestFirst);
+  const searching = query.trim() !== "";
+  const toggleDecade = (decade: number) =>
+    setClosed((current) => {
+      const next = new Set(current);
+      if (!next.delete(decade)) next.add(decade);
+      return next;
+    });
+
+  function edit(event: LifeEvent) {
+    setDraft(draftOf(event));
+    setError(null);
+    window.setTimeout(() => form.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 80);
+  }
+
   async function save() {
     if (!draft || chartId === null) return;
     const existing = events.find((e) => e.id === draft.id);
@@ -164,6 +204,12 @@ export function LifeEventsPanel({ record, onJump, jumpLabel, prefill }: Props) {
     }
     try {
       await api.eventSave(event);
+      const decade = Math.floor(event.year / 10) * 10;
+      setClosed((current) => {
+        const next = new Set(current);
+        next.delete(decade);
+        return next;
+      });
       setDraft(null);
       setError(null);
       await reload();
@@ -186,6 +232,74 @@ export function LifeEventsPanel({ record, onJump, jumpLabel, prefill }: Props) {
     } catch (reason) {
       setError(`Tidspunktet kan ikke bruges: ${String(reason)}`);
     }
+  }
+
+  function renderEvent(event: LifeEvent) {
+    const id = event.id!;
+    const date = eventDate(event);
+    const bounds = date === null ? dateBounds(event) : null;
+    return (
+      <li key={id}>
+        <div className="event-text">
+          <strong>{event.title}</strong> <span className="muted">{formatEventWhen(event)}</span>
+          {event.note && <span className="muted event-note">{event.note}</span>}
+        </div>
+        <div className="event-actions">
+          {date !== null ? (
+            <button
+              className="small"
+              onClick={() => jump(event, date)}
+              title={event.time === null ? "Klokkeslættet er ukendt; kl. 12:00 bruges" : undefined}
+            >
+              {jumpLabel}
+              {event.time === null ? " (kl. 12:00)" : ""}
+            </button>
+          ) : (
+            <>
+              <input
+                type="date"
+                aria-label={`Vælg dato for ${event.title}`}
+                title="Vælg en dato, før begivenheden kan vises"
+                min={bounds!.min}
+                max={bounds!.max}
+                value={picked[id] ?? ""}
+                onChange={(e) => setPicked((p) => ({ ...p, [id]: e.target.value }))}
+              />
+              <button
+                className="small"
+                disabled={!picked[id] || picked[id] < bounds!.min || picked[id] > bounds!.max}
+                title="Vælg først en dato; kl. 12:00 bruges"
+                onClick={() => jump(event, picked[id])}
+              >
+                {jumpLabel} (kl. 12:00)
+              </button>
+            </>
+          )}
+          <button className="small icon" title="Rediger" aria-label={`Rediger ${event.title}`} onClick={() => edit(event)}>
+            <PencilIcon />
+          </button>
+          {confirmingDelete === id ? (
+            <>
+              <button className="small danger" onClick={() => remove(id)}>
+                Bekræft
+              </button>
+              <button className="small" onClick={() => setConfirmingDelete(null)}>
+                Fortryd
+              </button>
+            </>
+          ) : (
+            <button
+              className="small icon"
+              title="Slet"
+              aria-label={`Slet ${event.title}`}
+              onClick={() => setConfirmingDelete(id)}
+            >
+              <TrashIcon />
+            </button>
+          )}
+        </div>
+      </li>
+    );
   }
 
   const set = (change: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...change } : d));
@@ -296,73 +410,73 @@ export function LifeEventsPanel({ record, onJump, jumpLabel, prefill }: Props) {
 
       {events.length === 0 && !draft && <p className="muted">Ingen livsbegivenheder endnu.</p>}
 
-      <ul className="event-list">
-        {events.map((event) => {
-          const id = event.id!;
-          const date = eventDate(event);
-          const bounds = date === null ? dateBounds(event) : null;
-          return (
-            <li key={id}>
-              <div className="event-text">
-                <strong>{event.title}</strong>
-                <span className="muted">{formatEventWhen(event)}</span>
-                {event.note && <span className="muted">{event.note}</span>}
-              </div>
-              <div className="event-actions">
-                {date !== null ? (
-                  <button
-                    className="small"
-                    onClick={() => jump(event, date)}
-                    title={event.time === null ? "Klokkeslættet er ukendt; kl. 12:00 bruges" : undefined}
-                  >
-                    {jumpLabel}
-                    {event.time === null ? " (kl. 12:00)" : ""}
-                  </button>
-                ) : (
-                  <>
-                    <input
-                      type="date"
-                      aria-label={`Vælg dato for ${event.title}`}
-                      title="Vælg en dato, før begivenheden kan vises"
-                      min={bounds!.min}
-                      max={bounds!.max}
-                      value={picked[id] ?? ""}
-                      onChange={(e) => setPicked((p) => ({ ...p, [id]: e.target.value }))}
-                    />
-                    <button
-                      className="small"
-                      disabled={
-                        !picked[id] || picked[id] < bounds!.min || picked[id] > bounds!.max
-                      }
-                      title="Vælg først en dato; kl. 12:00 bruges"
-                      onClick={() => jump(event, picked[id])}
-                    >
-                      {jumpLabel} (kl. 12:00)
-                    </button>
-                  </>
-                )}
-                <button className="small" onClick={() => setDraft(draftOf(event))}>
-                  Rediger
+      {events.length > 0 && (
+        <div className="event-toolbar">
+          <input
+            type="search"
+            placeholder="Søg på navn eller år"
+            title="Søger i alle livsbegivenheder efter navn eller årstal, også i sammenklappede årtier"
+            aria-label="Søg i livsbegivenheder"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <select
+            aria-label="Rækkefølge"
+            value={newestFirst ? "newest" : "oldest"}
+            onChange={(e) => update((s) => ({ ...s, eventsNewestFirst: e.target.value === "newest" }))}
+          >
+            <option value="oldest">Ældste først</option>
+            <option value="newest">Nyeste først</option>
+          </select>
+          <button
+            className="small"
+            disabled={searching}
+            title={searching ? "Under søgning vises alle årtier med fund" : undefined}
+            onClick={() => setClosed(new Set())}
+          >
+            Åbn alle
+          </button>
+          <button
+            className="small"
+            disabled={searching}
+            title={searching ? "Under søgning vises alle årtier med fund" : undefined}
+            onClick={() => setClosed(new Set(groups.map((g) => g.decade)))}
+          >
+            Luk alle
+          </button>
+        </div>
+      )}
+
+      {searching && groups.length === 0 && <p className="muted">Ingen livsbegivenheder passer til søgningen.</p>}
+
+      {groups.length > 0 && (
+        <div className="event-scroll">
+          {groups.map((group) => {
+            // A search shows every decade with a match, folded or not.
+            const open = searching || !closed.has(group.decade);
+            return (
+              <div className="event-decade" key={group.decade}>
+                <button
+                  className="event-decade-head"
+                  aria-expanded={open}
+                  disabled={searching}
+                  onClick={() => toggleDecade(group.decade)}
+                >
+                  <span className="box-arrow" aria-hidden="true">
+                    {open ? "▾" : "▸"}
+                  </span>
+                  {group.label} <span className="muted">({group.events.length})</span>
                 </button>
-                {confirmingDelete === id ? (
-                  <>
-                    <button className="small danger" onClick={() => remove(id)}>
-                      Bekræft
-                    </button>
-                    <button className="small" onClick={() => setConfirmingDelete(null)}>
-                      Fortryd
-                    </button>
-                  </>
-                ) : (
-                  <button className="small" onClick={() => setConfirmingDelete(id)}>
-                    Slet
-                  </button>
+                {open && (
+                  <ul className="event-list">
+                    {group.events.map((event) => renderEvent(event))}
+                  </ul>
                 )}
               </div>
-            </li>
-          );
-        })}
-      </ul>
+            );
+          })}
+        </div>
+      )}
     </Box>
   );
 }

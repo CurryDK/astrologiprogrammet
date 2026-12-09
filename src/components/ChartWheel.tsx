@@ -29,6 +29,8 @@ import {
   spreadAngles,
   spreadAnglesBy,
   wheelAnchor,
+  layerReadingOffset,
+  readingWidth,
 } from "../wheelLayout";
 import { LotGlyph, SYMBOL_FONT, WHEEL_LOT_SIZE } from "./LotSymbol";
 
@@ -64,7 +66,7 @@ const MARGIN = { x: 100, y: 34 };
  * A layer outside the zodiac ring (progressions, transits): how wide its
  * band is, and where its position line ends, its symbol and its reading sit.
  */
-const BAND = { width: 62, lineEnd: 16, glyph: 30, reading: 53 };
+const BAND = { width: 62, lineEnd: 16, glyph: 30 };
 /** Closest two symbols of an outer layer may sit, in degrees along the wheel. */
 const MIN_LAYER_SEPARATION = 7;
 
@@ -820,7 +822,12 @@ export function ChartWheel({
                 const exact = at(point.longitude, base);
                 const lineEnd = at(display, base + BAND.lineEnd);
                 const glyph = at(display, base + BAND.glyph);
-                const reading = at(display, base + BAND.reading);
+                // The reading stands clear of the symbol on every side of the wheel.
+                const readingText = `${formatDegree(point)}${point.retrograde ? " Rx" : ""}`;
+                const reading = at(
+                  display,
+                  base + BAND.glyph + layerReadingOffset(screenAngle(display), readingWidth(readingText, 9.5)),
+                );
                 const marker = at(point.longitude, aspectRadius);
                 const text = { fill: color, ...centered };
                 return (
@@ -860,8 +867,7 @@ export function ChartWheel({
                       </text>
                     )}
                     <text x={reading.x} y={reading.y} fontFamily="inherit" fontSize={9.5} {...text}>
-                      {formatDegree(point)}
-                      {point.retrograde ? " Rx" : ""}
+                      {readingText}
                     </text>
                   </g>
                 );
@@ -873,10 +879,13 @@ export function ChartWheel({
         {/* Angles: a point with a short stroke and its degree, no line through the wheel */}
         {angles.map(({ label, angle }) => {
           const point = at(angle.longitude, outer);
-          const text = at(angle.longitude, outer + bands * BAND.width + 16);
           const theta = normalize(screenAngle(angle.longitude));
           const horizontal = Math.cos((theta * Math.PI) / 180);
           const vertical = Math.sin((theta * Math.PI) / 180);
+          // At the sides, a layer's degree reading reaches a little past its
+          // band; the angle's label keeps clear of it.
+          const clear = 16 + (bands ? 12 * Math.abs(horizontal) : 0);
+          const text = at(angle.longitude, outer + bands * BAND.width + clear);
           const textAnchor = horizontal > 0.35 ? "start" : horizontal < -0.35 ? "end" : "middle";
           const baseline =
             vertical > 0.35 ? "text-after-edge" : vertical < -0.35 ? "text-before-edge" : "central";
