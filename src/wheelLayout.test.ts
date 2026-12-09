@@ -3,6 +3,8 @@ import {
   aspectLineWidth,
   boxReach,
   keepInSign,
+  layerReadingOffset,
+  readingWidth,
   labelSeparation,
   normalize,
   spreadAngles,
@@ -192,5 +194,24 @@ describe("wheelAnchor", () => {
     expect(wheelAnchor(207.39, "risingSign")).toBe(180);
     expect(wheelAnchor(359.99, "risingSign")).toBe(330);
     expect(wheelAnchor(0, "risingSign")).toBe(0);
+  });
+});
+
+describe("layerReadingOffset", () => {
+  it("moves a reading at the side of the wheel out by half its width", () => {
+    // At the right or left the text lies across the radius.
+    expect(layerReadingOffset(0, 40)).toBeCloseTo(10 + 3 + 20);
+    expect(layerReadingOffset(180, 40)).toBeCloseTo(10 + 3 + 20);
+  });
+
+  it("needs only half the text height at the top and bottom", () => {
+    expect(layerReadingOffset(90, 40)).toBeCloseTo(10 + 3 + 5);
+    expect(layerReadingOffset(270, 40)).toBeCloseTo(10 + 3 + 5);
+  });
+
+  it("always clears the symbol", () => {
+    for (let degrees = 0; degrees < 360; degrees += 15) {
+      expect(layerReadingOffset(degrees, readingWidth("8°01′ Rx", 9.5))).toBeGreaterThan(13);
+    }
   });
 });

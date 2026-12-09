@@ -219,3 +219,27 @@ export function wheelAnchor(ascendant: number, orientation: "ascendant" | "risin
   const degree = normalize(ascendant);
   return orientation === "risingSign" ? Math.floor(degree / 30) * 30 : degree;
 }
+
+/**
+ * Distance from an outer layer's symbol to the centre of its degree reading
+ * (feedback "Kan graderne på transitterne stå så man kan læse dem helt?",
+ * 9 December 2026). The reading stands outward of the symbol; at the sides
+ * of the wheel it is a wide line of text lying across the radius, so it is
+ * moved out by half its width, and at the top and bottom by half its height,
+ * leaving `gap` pixels clear of a symbol of radius `glyphRadius`.
+ */
+export function layerReadingOffset(
+  screenDegrees: number,
+  textWidth: number,
+  textHeight = 10,
+  glyphRadius = 10,
+  gap = 3,
+): number {
+  const theta = (screenDegrees * Math.PI) / 180;
+  return glyphRadius + gap + Math.abs(Math.cos(theta)) * (textWidth / 2) + Math.abs(Math.sin(theta)) * (textHeight / 2);
+}
+
+/** Approximate width in pixels of a degree reading such as "8°01′ Rx" at `fontSize`. */
+export function readingWidth(text: string, fontSize: number): number {
+  return text.length * fontSize * 0.56;
+}
