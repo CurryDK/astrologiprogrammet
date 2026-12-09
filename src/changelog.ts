@@ -13,6 +13,18 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.14.0",
+    date: "2026-12-09",
+    added: [
+      "Livsbegivenheder grupperes efter årtier, fx 1980–1989, med antallet af begivenheder i parentes. Hvert årti kan klappes sammen og foldes ud, og der er knapper til “Åbn alle” og “Luk alle”. Årtier uden begivenheder vises ikke.",
+      "Livsbegivenheder har fået et søgefelt, der søger efter navn eller årstal i alle begivenheder, også i sammenklappede årtier, og et valg mellem ældste og nyeste først.",
+    ],
+    changed: [
+      "Listen over livsbegivenheder har en fast højde med egen rullebjælke og mere kompakte rækker, så den ikke gør siden længere. “Rediger” og “Slet” er nu en blyant og en papirkurv; “Gå til” er uændret.",
+      "Graderne ved transitterne og progressionerne uden for hjulet står nu fri af planetsymbolet hele vejen rundt, så de kan læses helt.",
+    ],
+  },
+  {
     version: "0.13.0",
     date: "2026-12-05",
     added: [
