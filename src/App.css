@@ -1596,6 +1596,27 @@ span.ca-words {
   width: 80px;
 }
 
+/* Long choices are cut off rather than running into the next column. */
+.settings td select {
+  max-width: 230px;
+}
+
+/* Three orbs side by side, so narrower fields and rows closer together. */
+.settings .point-orbs input {
+  width: 64px;
+}
+
+.settings .point-orbs td {
+  padding-block: 2px;
+}
+
+.settings .stacked {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
 .settings input[type="color"] {
   width: 44px;
   height: 28px;

@@ -32,7 +32,7 @@ import type {
   SolarFireFile,
   TimeStep,
   LotOptions,
-  Orbs,
+  OrbRules,
   Place,
   ProfectionOptions,
   ProfectionReport,
@@ -59,10 +59,10 @@ export type AppInfo = { version: string; coreVersion: string };
 export const api = {
   appInfo: () => call<AppInfo>("app_info"),
 
-  skyNow: (latitude: number, longitude: number, orbs: Orbs) =>
+  skyNow: (latitude: number, longitude: number, orbs: OrbRules) =>
     call<ComputedChart>("sky_now", { latitude, longitude, orbs }),
   birthResolve: (birth: BirthInput) => call<ResolvedTime>("birth_resolve", { birth }),
-  chartCompute: (birth: BirthInput, orbs: Orbs, lots: LotOptions) =>
+  chartCompute: (birth: BirthInput, orbs: OrbRules, lots: LotOptions) =>
     call<ComputedChart>("chart_compute", { birth, orbs, lots }),
   /** The profection year for an age; without an age, the year that holds `at` (now when absent). */
   profectionYear: (birth: BirthInput, options: ProfectionOptions, age: number | null, at?: string) =>
@@ -75,7 +75,7 @@ export const api = {
     zone: string;
     latitude: number;
     longitude: number;
-    orbs: Orbs;
+    orbs: OrbRules;
   }) => call<SkyAt>("sky_at", args),
   /** A local date and clock time (12:00 when null) in a zone, as UTC. */
   localResolve: (date: string, time: string | null, zone: string) =>
@@ -86,10 +86,11 @@ export const api = {
     at: string | null;
     step: TimeStep | null;
     zone: string;
-    orb: number;
+    /** Orbs of transit aspects. */
+    orbs: OrbRules;
     profections: ProfectionOptions;
-    /** Orb of progression aspects and how the progressed angles are moved. */
-    progression: { orb: number; angleMethod: AngleMethod };
+    /** Orbs of progression aspects and how the progressed angles are moved. */
+    progression: { orbs: OrbRules; angleMethod: AngleMethod };
   }) => call<LiveChart>("live_chart", args),
   /** The exact moments of a transit aspect around `at`; several with retrograde passes. */
   transitPasses: (args: {
@@ -124,7 +125,7 @@ export const api = {
   solarReturn: (args: {
     chartId: number;
     age: number | null;
-    orbs: Orbs;
+    orbs: OrbRules;
     lotOrb: number;
     lotExactOrb: number;
   }) => call<SolarReturn>("solar_return", args),

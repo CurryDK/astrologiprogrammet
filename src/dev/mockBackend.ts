@@ -19,6 +19,7 @@ import type {
   BodyPosition,
   LifeEvent,
   LiveChart,
+  OrbRules,
   PointId,
   ProgressedAspect,
   SolarFireChart,
@@ -224,18 +225,38 @@ const ASPECT_ANGLES: [AspectKind, number][] = [
   ["opposition", 180],
 ];
 
-function aspectOf(a: number, b: number, speedA: number, speedB: number, orb: number) {
+/** The orb of a moving point, or combined with that of another point of its layer. */
+function maxOrbOf(orbs: OrbRules, point: PointId, other?: PointId) {
+  return (kind: AspectKind): number => {
+    const own = orbs.points[point] ?? orbs[kind];
+    if (!other) return own;
+    const second = orbs.points[other] ?? orbs[kind];
+    if (orbs.pair === "largest") return Math.max(own, second);
+    if (orbs.pair === "smallest") return Math.min(own, second);
+    return (own + second) / 2;
+  };
+}
+
+function aspectOf(
+  a: number,
+  b: number,
+  speedA: number,
+  speedB: number,
+  maxOrbFor: (kind: AspectKind) => number,
+) {
   let arc = mod360(b - a);
   if (arc > 180) arc -= 360;
   const separation = Math.abs(arc);
   for (const [kind, angle] of ASPECT_ANGLES) {
     const deviation = separation - angle;
-    if (Math.abs(deviation) > orb) continue;
+    const maxOrb = maxOrbFor(kind);
+    if (Math.abs(deviation) > maxOrb) continue;
     const separationRate = arc >= 0 ? speedB - speedA : speedA - speedB;
     const signsApart = Math.abs(Math.floor(a / 30) - Math.floor(b / 30));
     return {
       kind,
       orb: Math.abs(deviation),
+      maxOrb,
       applying: (deviation >= 0 ? separationRate : -separationRate) < 0,
       outOfSign: Math.min(signsApart, 12 - signsApart) !== angle / 30,
     };
@@ -269,12 +290,12 @@ function liveChartFor(args: Record<string, any>): LiveChart {
   const toTransit: Aspect[] = [];
   positions.forEach((t, i) => {
     for (const natal of natalPoints) {
-      const found = aspectOf(t.longitude, natalLongitude(natal), t.speed, 0, args.orb);
+      const found = aspectOf(t.longitude, natalLongitude(natal), t.speed, 0, maxOrbOf(args.orbs, t.body));
       if (found) toNatal.push({ transit: t.body, natal, ...found });
     }
     for (const other of positions.slice(i + 1)) {
       if (t.body.endsWith("Node") && other.body.endsWith("Node")) continue;
-      const found = aspectOf(t.longitude, other.longitude, t.speed, other.speed, args.orb);
+      const found = aspectOf(t.longitude, other.longitude, t.speed, other.speed, maxOrbOf(args.orbs, t.body, other.body));
       if (found) toTransit.push({ a: t.body, b: other.body, ...found });
     }
   });
@@ -301,7 +322,7 @@ function liveChartFor(args: Record<string, any>): LiveChart {
     age,
     profection,
     profectionMonth,
-    progressions: progressionsFor(ms, args.progression.orb, birth.time !== null),
+    progressions: progressionsFor(ms, args.progression.orbs, birth.time !== null),
     timeAssumed: birth.time === null,
   };
 }
@@ -325,7 +346,7 @@ function zodiacPoint(longitude: number) {
 }
 
 /** Progressions with the evenly moving stand-in sky: a day after the birth for each year. */
-function progressionsFor(ms: number, orb: number, timeKnown: boolean): Progressions | null {
+function progressionsFor(ms: number, orbs: OrbRules, timeKnown: boolean): Progressions | null {
   const ageYears = (ms - birthMs) / 86_400_000 / TROPICAL_YEAR;
   if (ageYears < 0 || ageYears > 150) return null;
   const progressedMs = birthMs + ageYears * 86_400_000;
@@ -346,19 +367,19 @@ function progressionsFor(ms: number, orb: number, timeKnown: boolean): Progressi
   const toProgressed: Aspect[] = [];
   positions.forEach((p, i) => {
     for (const natal of natalPoints) {
-      const found = aspectOf(p.longitude, natalLongitude(natal), p.speed, 0, orb);
+      const found = aspectOf(p.longitude, natalLongitude(natal), p.speed, 0, maxOrbOf(orbs, p.body));
       if (found) toNatal.push({ progressed: p.body, natal, ...found });
     }
     for (const other of positions.slice(i + 1)) {
       if (p.body.endsWith("Node") && other.body.endsWith("Node")) continue;
-      const found = aspectOf(p.longitude, other.longitude, p.speed, other.speed, orb);
+      const found = aspectOf(p.longitude, other.longitude, p.speed, other.speed, maxOrbOf(orbs, p.body, other.body));
       if (found) toProgressed.push({ a: p.body, b: other.body, ...found });
     }
   });
   if (angles) {
     for (const point of ["ascendant", "midheaven"] as const) {
       for (const natal of natalBodies) {
-        const found = aspectOf(angles[point].longitude, natalLongitude(natal), 1, 0, orb);
+        const found = aspectOf(angles[point].longitude, natalLongitude(natal), 1, 0, maxOrbOf(orbs, point));
         if (found) toNatal.push({ progressed: point, natal, ...found });
       }
     }

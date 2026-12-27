@@ -1,7 +1,7 @@
 // User-adjustable settings. Everything here is remembered between sessions
 // (specification §4, §5): colours, orbs and what is shown.
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { api } from "./api";
 import {
@@ -9,6 +9,7 @@ import {
   BODIES,
   CONDITION_GROUPS,
   LOTS,
+  PAIR_ORBS,
   POINTS,
   STEP_UNITS,
   type AngleMethod,
@@ -19,7 +20,9 @@ import {
   type Element,
   type LeapDayBirthday,
   type Lot,
+  type OrbRules,
   type Orbs,
+  type PairOrb,
   type PointId,
   type Rating,
   type StepUnit,
@@ -29,8 +32,23 @@ import {
 /** A report's orb filter: when on, only aspects within `max` degrees are shown. */
 export type OrbFilter = { on: boolean; max: number };
 
+/** The chart layers whose points can each have an orb of their own. */
+export type OrbLayer = "natal" | "transit" | "progressed";
+export const ORB_LAYERS: OrbLayer[] = ["natal", "transit", "progressed"];
+/** The largest orb that can be entered, in degrees. */
+export const MAX_ORB = 15;
+
 export type Settings = {
   orbs: Orbs;
+  /**
+   * Orbs of single planets and points, per layer (feedback, issue #12). A
+   * point not listed follows the general orb: the aspect type's for natal
+   * aspects, the one orb of transits or progressions for theirs.
+   */
+  pointOrbs: Record<OrbLayer, Partial<Record<PointId, number>>> & {
+    /** Which orb counts between two points of the same layer. */
+    pair: PairOrb;
+  };
   colors: {
     bodies: Record<Body, string>;
     aspects: Record<AspectKind, string>;
@@ -212,6 +230,10 @@ const everyBody = <T,>(value: (body: Body) => T) =>
 export const DEFAULT_SETTINGS: Settings = {
   // 7° for every aspect type (specification §5).
   orbs: Object.fromEntries(ASPECT_KINDS.map((kind) => [kind, 7])) as Orbs,
+  // No point has its own orb until one is entered. The feedback does not say
+  // which orb counts between two planets with different ones. Proposed
+  // default: halfway between the two; the largest or smallest can be chosen.
+  pointOrbs: { natal: {}, transit: {}, progressed: {}, pair: "mean" },
   colors: {
     bodies: {
       sun: "#d98a00",
@@ -458,6 +480,47 @@ const ASPECT_COLORS_BEFORE_0_2_2: Partial<Record<AspectKind, string>> = {
   opposition: "#ff7a00",
 };
 
+/** The stored orbs of single points; anything that is not a usable orb is left out. */
+function pointOrbsFromStored(stored: unknown): Settings["pointOrbs"] {
+  const source = ((stored as { pointOrbs?: unknown } | null)?.pointOrbs ?? {}) as Record<string, unknown>;
+  const layer = (name: OrbLayer) => {
+    const orbs = (source[name] ?? {}) as Record<string, unknown>;
+    return Object.fromEntries(
+      POINTS.filter((point) => {
+        const orb = orbs[point];
+        return typeof orb === "number" && orb >= 0 && orb <= MAX_ORB;
+      }).map((point) => [point, orbs[point]]),
+    ) as Partial<Record<PointId, number>>;
+  };
+  return {
+    natal: layer("natal"),
+    transit: layer("transit"),
+    progressed: layer("progressed"),
+    pair: PAIR_ORBS.find((pair) => pair === source.pair) ?? DEFAULT_SETTINGS.pointOrbs.pair,
+  };
+}
+
+/** The orbs of each layer, as the calculations take them. */
+export function orbRules(
+  settings: Pick<Settings, "orbs" | "pointOrbs"> & {
+    transits: { orb: number };
+    progressions: { orb: number };
+  },
+): Record<OrbLayer, OrbRules> {
+  const { pointOrbs } = settings;
+  const same = (orb: number) => Object.fromEntries(ASPECT_KINDS.map((kind) => [kind, orb])) as Orbs;
+  const rules = (orbs: Orbs, layer: OrbLayer): OrbRules => ({
+    ...orbs,
+    points: pointOrbs[layer],
+    pair: pointOrbs.pair,
+  });
+  return {
+    natal: rules(settings.orbs, "natal"),
+    transit: rules(same(settings.transits.orb), "transit"),
+    progressed: rules(same(settings.progressions.orb), "progressed"),
+  };
+}
+
 /**
  * Stored settings merged over the defaults. An aspect colour that still has
  * its old default value follows the new default; one the user picked is kept.
@@ -500,6 +563,7 @@ export function settingsFromStored(stored: unknown): Settings {
     wheel.orientation = DEFAULT_SETTINGS.wheel.orientation;
   }
   return { ...settings, colors: { ...settings.colors, aspects }, profections,
+    pointOrbs: pointOrbsFromStored(stored),
     transits,
     progressions,
     layerLineEnds,
@@ -560,4 +624,16 @@ export function useSettings(): SettingsContextValue {
   const value = useContext(SettingsContext);
   if (!value) throw new Error("useSettings must be used inside SettingsProvider");
   return value;
+}
+
+/** The orbs of each layer; the same objects until one of the orbs changes. */
+export function useOrbRules(): Record<OrbLayer, OrbRules> {
+  const { settings } = useSettings();
+  const { orbs, pointOrbs } = settings;
+  const transit = settings.transits.orb;
+  const progressed = settings.progressions.orb;
+  return useMemo(
+    () => orbRules({ orbs, pointOrbs, transits: { orb: transit }, progressions: { orb: progressed } }),
+    [orbs, pointOrbs, transit, progressed],
+  );
 }

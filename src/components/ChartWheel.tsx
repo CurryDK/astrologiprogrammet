@@ -110,8 +110,6 @@ type Props = {
     points: LayerPoint[];
     toNatal: ProgressedAspect[];
     toProgressed: Aspect[];
-    /** Maximum orb of progression aspects, for the line thickness. */
-    orb: number;
   };
   /**
    * Live Chart: transiting bodies drawn outermost, with their aspect lines.
@@ -122,8 +120,6 @@ type Props = {
     positions: BodyPosition[];
     toNatal: TransitAspect[];
     toTransit: Aspect[];
-    /** Maximum orb of transit aspects, for the line thickness. */
-    orb: number;
   };
 };
 
@@ -434,7 +430,6 @@ export function ChartWheel({
             from: ["progression", aspect.progressed] as const,
             to: ["natal", aspect.natal] as const,
             aspect,
-            orb: progression.orb,
             dash: "2 5",
           })),
           ...progression.toProgressed.map((aspect) => ({
@@ -443,7 +438,6 @@ export function ChartWheel({
             from: ["progression", aspect.a] as const,
             to: ["progression", aspect.b] as const,
             aspect,
-            orb: progression.orb,
             dash: "10 4 2 4",
           })),
         ]
@@ -456,7 +450,6 @@ export function ChartWheel({
             from: ["transit", aspect.transit] as const,
             to: ["natal", aspect.natal] as const,
             aspect,
-            orb: transit.orb,
             dash: undefined,
           })),
           ...transit.toTransit.map((aspect) => ({
@@ -465,7 +458,6 @@ export function ChartWheel({
             from: ["transit", aspect.a] as const,
             to: ["transit", aspect.b] as const,
             aspect,
-            orb: transit.orb,
             dash: "7 6",
           })),
         ]
@@ -641,7 +633,7 @@ export function ChartWheel({
               x2={b.x}
               y2={b.y}
               stroke={settings.colors.aspects[aspect.kind]}
-              strokeWidth={aspectLineWidth(aspect.orb, settings.orbs[aspect.kind])}
+              strokeWidth={aspectLineWidth(aspect.orb, aspect.maxOrb)}
               strokeLinecap="round"
               // In a Live Chart the natal aspects step back behind the other layers.
               opacity={lineOpacity(ends, bands ? 0.3 : 0.85)}
@@ -668,7 +660,7 @@ export function ChartWheel({
               x2={b.x}
               y2={b.y}
               stroke={settings.colors.aspects[item.aspect.kind]}
-              strokeWidth={aspectLineWidth(item.aspect.orb, item.orb)}
+              strokeWidth={aspectLineWidth(item.aspect.orb, item.aspect.maxOrb)}
               strokeDasharray={item.dash}
               strokeLinecap="round"
               opacity={lineOpacity(item.ends, 0.85)}

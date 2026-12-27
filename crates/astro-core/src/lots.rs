@@ -6,7 +6,7 @@
 
 use serde::Serialize;
 
-use crate::aspects::{AngleId, AspectKind, Orbs, aspect_geometry};
+use crate::aspects::{AngleId, AspectKind, aspect_geometry};
 use crate::chart::{Chart, Sect};
 use crate::normalize_degrees;
 use crate::zodiac::{Body, Sign, ZodiacPoint, whole_sign_house};
@@ -179,7 +179,6 @@ pub fn find_lot_aspects(
     orb: f64,
     exact_orb: f64,
 ) -> Vec<LotAspect> {
-    let orbs = Orbs::uniform(orb);
     let mut aspects = Vec::new();
     for (index, lot) in lots.iter().enumerate() {
         let bodies = chart
@@ -201,7 +200,7 @@ pub fn find_lot_aspects(
             .map(|l| (LotAspectPoint::Lot(l.lot), l.point.longitude));
 
         for (other, longitude) in bodies.chain(angles).chain(later_lots) {
-            if let Some(found) = aspect_geometry(lot.point.longitude, longitude, &orbs) {
+            if let Some(found) = aspect_geometry(lot.point.longitude, longitude, |_| orb) {
                 let orb = found.deviation.abs();
                 aspects.push(LotAspect {
                     lot: lot.lot,

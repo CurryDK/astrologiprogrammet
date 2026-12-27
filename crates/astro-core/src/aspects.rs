@@ -1,5 +1,7 @@
 //! Degree-based aspects between chart points (specification §5).
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::chart::Chart;
@@ -42,8 +44,21 @@ impl AspectKind {
     }
 }
 
-/// Maximum orb in degrees for each aspect type.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+/// Which orb counts between two points of the same layer when their own orbs
+/// differ. The specification does not say; the user chooses.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PairOrb {
+    /// Halfway between the two. Default.
+    #[default]
+    Mean,
+    Largest,
+    Smallest,
+}
+
+/// Maximum orb in degrees for each aspect type, and for the points that have
+/// an orb of their own.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Orbs {
     pub conjunction: f64,
@@ -51,16 +66,23 @@ pub struct Orbs {
     pub square: f64,
     pub trine: f64,
     pub opposition: f64,
+    /// Points with their own orb, which replaces the aspect type's.
+    #[serde(default)]
+    pub points: BTreeMap<ChartPoint, f64>,
+    #[serde(default)]
+    pub pair: PairOrb,
 }
 
 impl Orbs {
-    pub fn uniform(orb: f64) -> Orbs {
+    pub const fn uniform(orb: f64) -> Orbs {
         Orbs {
             conjunction: orb,
             sextile: orb,
             square: orb,
             trine: orb,
             opposition: orb,
+            points: BTreeMap::new(),
+            pair: PairOrb::Mean,
         }
     }
 
@@ -73,6 +95,31 @@ impl Orbs {
             AspectKind::Opposition => self.opposition,
         }
     }
+
+    /// The orb of one point: its own, or the aspect type's when it has none.
+    /// Between two layers this is the moving point's, and it alone counts.
+    pub fn for_point(&self, kind: AspectKind, point: ChartPoint) -> f64 {
+        self.points.get(&point).copied().unwrap_or_else(|| self.for_kind(kind))
+    }
+
+    /// The orb between two points of the same layer.
+    pub fn for_pair(&self, kind: AspectKind, a: ChartPoint, b: ChartPoint) -> f64 {
+        let (a, b) = (self.for_point(kind, a), self.for_point(kind, b));
+        match self.pair {
+            PairOrb::Mean => (a + b) / 2.0,
+            PairOrb::Largest => a.max(b),
+            PairOrb::Smallest => a.min(b),
+        }
+    }
+
+    /// True when every orb is a usable number.
+    pub fn is_valid(&self) -> bool {
+        AspectKind::ALL
+            .into_iter()
+            .map(|kind| self.for_kind(kind))
+            .chain(self.points.values().copied())
+            .all(|orb| orb.is_finite() && orb >= 0.0)
+    }
 }
 
 impl Default for Orbs {
@@ -82,7 +129,7 @@ impl Default for Orbs {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum AngleId {
     Ascendant,
@@ -90,7 +137,7 @@ pub enum AngleId {
 }
 
 /// A body or an angle; serialized as a plain name such as `"sun"` or `"ascendant"`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum ChartPoint {
     Body(Body),
@@ -126,6 +173,8 @@ pub struct Aspect {
     pub kind: AspectKind,
     /// Absolute distance from exactness in degrees.
     pub orb: f64,
+    /// The largest orb allowed for this aspect between these points.
+    pub max_orb: f64,
     /// True when the orb is shrinking ("a"), false when growing ("s").
     pub applying: bool,
     /// True when the signs involved do not themselves form this aspect ("oos").
@@ -171,7 +220,7 @@ pub fn find_aspects(points: &[AspectPoint], orbs: &Orbs) -> Vec<Aspect> {
             if (a.id.is_node() && b.id.is_node()) || (a.id.is_angle() && b.id.is_angle()) {
                 continue;
             }
-            if let Some(aspect) = aspect_between(a, b, orbs) {
+            if let Some(aspect) = aspect_between(a, b, |kind| orbs.for_pair(kind, a.id, b.id)) {
                 aspects.push(aspect);
             }
         }
@@ -187,11 +236,14 @@ pub(crate) struct AspectGeometry {
     /// Separation minus the exact angle of the aspect; negative when the
     /// points are closer together than the exact aspect.
     pub deviation: f64,
+    /// The largest deviation allowed.
+    pub max_orb: f64,
     pub out_of_sign: bool,
 }
 
-/// The aspect within orb between two longitudes, if any.
-pub(crate) fn aspect_geometry(a: f64, b: f64, orbs: &Orbs) -> Option<AspectGeometry> {
+/// The aspect within orb between two longitudes, if any. `max_orb` gives the
+/// largest orb allowed for an aspect type.
+pub(crate) fn aspect_geometry(a: f64, b: f64, max_orb: impl Fn(AspectKind) -> f64) -> Option<AspectGeometry> {
     let mut arc = normalize_degrees(b - a);
     if arc > 180.0 {
         arc -= 360.0;
@@ -199,10 +251,10 @@ pub(crate) fn aspect_geometry(a: f64, b: f64, orbs: &Orbs) -> Option<AspectGeome
     let separation = arc.abs();
 
     // With wide orbs two aspect types can both be in range; keep the closest.
-    let (kind, deviation) = AspectKind::ALL
+    let (kind, deviation, max_orb) = AspectKind::ALL
         .into_iter()
-        .map(|kind| (kind, separation - kind.angle()))
-        .filter(|(kind, deviation)| deviation.abs() <= orbs.for_kind(*kind))
+        .map(|kind| (kind, separation - kind.angle(), max_orb(kind)))
+        .filter(|(_, deviation, max_orb)| deviation.abs() <= *max_orb)
         .min_by(|x, y| x.1.abs().total_cmp(&y.1.abs()))?;
 
     let sign_a = Sign::from_longitude(a).index();
@@ -216,17 +268,23 @@ pub(crate) fn aspect_geometry(a: f64, b: f64, orbs: &Orbs) -> Option<AspectGeome
         kind,
         arc,
         deviation,
+        max_orb,
         out_of_sign: signs_apart != kind.sign_distance(),
     })
 }
 
-pub(crate) fn aspect_between(a: &AspectPoint, b: &AspectPoint, orbs: &Orbs) -> Option<Aspect> {
+pub(crate) fn aspect_between(
+    a: &AspectPoint,
+    b: &AspectPoint,
+    max_orb: impl Fn(AspectKind) -> f64,
+) -> Option<Aspect> {
     let AspectGeometry {
         kind,
         arc,
         deviation,
+        max_orb,
         out_of_sign,
-    } = aspect_geometry(a.longitude, b.longitude, orbs)?;
+    } = aspect_geometry(a.longitude, b.longitude, max_orb)?;
 
     // Rate of change of the separation, then of the orb.
     let separation_rate = if arc >= 0.0 { b.speed - a.speed } else { a.speed - b.speed };
@@ -237,6 +295,7 @@ pub(crate) fn aspect_between(a: &AspectPoint, b: &AspectPoint, orbs: &Orbs) -> O
         b: b.id,
         kind,
         orb: deviation.abs(),
+        max_orb,
         applying: orb_rate < 0.0,
         out_of_sign,
     })
@@ -288,6 +347,43 @@ mod tests {
         let mut tight_squares = Orbs::default();
         tight_squares.square = 6.9;
         assert!(find_aspects(&points, &tight_squares).is_empty());
+    }
+
+    #[test]
+    fn a_points_own_orb_replaces_the_aspect_types() {
+        let (sun, mars) = (ChartPoint::Body(Body::Sun), ChartPoint::Body(Body::Mars));
+        let mut orbs = Orbs { square: 5.0, ..Orbs::default() };
+        orbs.points.insert(sun, 10.0);
+        assert_eq!(orbs.for_point(AspectKind::Square, sun), 10.0);
+        assert_eq!(orbs.for_point(AspectKind::Square, mars), 5.0);
+
+        // 97° apart: 7° from a square.
+        let points = [point(Body::Sun, 0.0, 1.0), point(Body::Mars, 97.0, 0.5)];
+        assert_eq!(only(&points, &orbs).max_orb, 7.5);
+        orbs.pair = PairOrb::Largest;
+        assert_eq!(only(&points, &orbs).max_orb, 10.0);
+        orbs.pair = PairOrb::Smallest;
+        assert!(find_aspects(&points, &orbs).is_empty());
+
+        // 0 is an orb of its own, not a missing one.
+        orbs.points.insert(sun, 0.0);
+        assert_eq!(orbs.for_point(AspectKind::Square, sun), 0.0);
+    }
+
+    #[test]
+    fn reads_orbs_as_the_interface_sends_them() {
+        let kinds = r#""conjunction":4,"sextile":3,"square":5,"trine":5,"opposition":5"#;
+        let plain: Orbs = serde_json::from_str(&format!("{{{kinds}}}")).unwrap();
+        assert!(plain.points.is_empty());
+        let own: Orbs = serde_json::from_str(&format!(
+            r#"{{{kinds},"points":{{"moon":8,"northNode":1.5,"ascendant":2}},"pair":"largest"}}"#
+        ))
+        .unwrap();
+        assert_eq!(own.points[&ChartPoint::Body(Body::Moon)], 8.0);
+        assert_eq!(own.points[&ChartPoint::Angle(AngleId::Ascendant)], 2.0);
+        assert_eq!(own.pair, PairOrb::Largest);
+        assert!(own.is_valid());
+        assert!(!Orbs::uniform(-1.0).is_valid());
     }
 
     #[test]
