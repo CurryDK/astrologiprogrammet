@@ -7,7 +7,7 @@ import { ChartWheel } from "../components/ChartWheel";
 import { Box, PanelBoard, ResetLayoutButton } from "../components/PanelBoard";
 import { PositionsTable } from "../components/PositionsTable";
 import { TimeNavigator } from "../components/TimeNavigator";
-import { useSettings } from "../settings";
+import { useOrbRules, useSettings } from "../settings";
 import { HOME } from "./StartView";
 
 /**
@@ -16,6 +16,7 @@ import { HOME } from "./StartView";
  */
 export function TransitView() {
   const { settings, update } = useSettings();
+  const orbRules = useOrbRules();
   const zone = localZone();
   const [sky, setSky] = useState<SkyAt | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +34,7 @@ export function TransitView() {
           zone,
           latitude: HOME.latitude,
           longitude: HOME.longitude,
-          orbs: settings.orbs,
+          orbs: orbRules.natal,
         });
         shownAt.current = result.at.utc;
         setSky(result);
@@ -44,7 +45,7 @@ export function TransitView() {
         busy.current = false;
       }
     },
-    [zone, settings.orbs],
+    [zone, orbRules.natal],
   );
 
   useEffect(() => {

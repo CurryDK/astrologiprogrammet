@@ -32,7 +32,7 @@ import { OrbFilterControl, YearTimeline } from "../components/ReportTimelines";
 import { RATING_NAMES } from "../conditionText";
 import { orbWithin } from "../reportTimeline";
 import { defaultPointChoice, eventText } from "../eventText";
-import { useSettings } from "../settings";
+import { useOrbRules, useSettings } from "../settings";
 
 type Props = {
   record: ChartRecord;
@@ -97,6 +97,7 @@ function emptySearch(start: string, end: string, angleMethod: SearchOptions["ang
  */
 export function YearLordView({ record, onBack, onLive }: Props) {
   const { settings, update } = useSettings();
+  const orbRules = useOrbRules();
   const orbFilter = settings.yearLord.orbFilter;
   const zone = localZone();
   // null: the profection year that holds today.
@@ -113,7 +114,7 @@ export function YearLordView({ record, onBack, onLive }: Props) {
     const load = async (): Promise<Report> => {
       const [profection, natal, condition] = await Promise.all([
         api.profectionYear(birth, { yearStart, leapDay }, age),
-        api.chartCompute(birth, settings.orbs, {
+        api.chartCompute(birth, orbRules.natal, {
           sectOverride: record.sectOverride,
           orb: settings.lots.orb,
           exactOrb: settings.lots.exactOrb,
@@ -128,7 +129,7 @@ export function YearLordView({ record, onBack, onLive }: Props) {
           : await api.solarReturn({
               chartId: record.id,
               age: year.age,
-              orbs: settings.orbs,
+              orbs: orbRules.natal,
               lotOrb: settings.lots.orb,
               lotExactOrb: settings.lots.exactOrb,
             });
@@ -182,7 +183,7 @@ export function YearLordView({ record, onBack, onLive }: Props) {
       cancelled = true;
     };
     // `settings` as a whole changes with every box that opens; the parts used are listed.
-  }, [record, age, cazimi, combust, beams, yearStart, leapDay, settings.orbs, settings.lots.orb, settings.lots.exactOrb, zone]);
+  }, [record, age, cazimi, combust, beams, yearStart, leapDay, orbRules.natal, settings.lots.orb, settings.lots.exactOrb, zone]);
 
   const glyph = (body: Body) => (
     <span className="glyph-inline" style={{ color: settings.colors.bodies[body] }} title={POINT_NAMES[body]}>

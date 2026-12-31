@@ -18,7 +18,7 @@ import {
 } from "../astro";
 import { SYNODIC_NAMES, formatDaysFrom } from "../eventText";
 import { RetrogradePanel } from "../components/RetrogradePanel";
-import { useSettings } from "../settings";
+import { useOrbRules, useSettings } from "../settings";
 
 type Props = {
   /** The chart whose moments can be chosen as reference; none in the standalone overview. */
@@ -40,6 +40,7 @@ type Tab = "synodic" | "retrograde";
  */
 export function SynodicView({ record = null, onBack }: Props) {
   const { settings } = useSettings();
+  const orbRules = useOrbRules();
   const zone = localZone();
   const [reference, setReference] = useState<Reference>("now");
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -60,7 +61,7 @@ export function SynodicView({ record = null, onBack }: Props) {
         const active = await api.solarReturn({
           chartId: record.id,
           age: null,
-          orbs: settings.orbs,
+          orbs: orbRules.natal,
           lotOrb: settings.lots.orb,
           lotExactOrb: settings.lots.exactOrb,
         });

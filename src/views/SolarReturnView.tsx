@@ -27,7 +27,7 @@ import { LotAspectTable } from "../components/LotAspectTable";
 import { LotSymbol, LotsTable } from "../components/LotsTable";
 import { Box, PanelBoard, ResetLayoutButton } from "../components/PanelBoard";
 import { PositionsTable } from "../components/PositionsTable";
-import { useSettings } from "../settings";
+import { useOrbRules, useSettings } from "../settings";
 
 type Props = {
   record: ChartRecord;
@@ -43,6 +43,7 @@ type Props = {
  */
 export function SolarReturnView({ record, onBack }: Props) {
   const { settings, update } = useSettings();
+  const orbRules = useOrbRules();
   // The return asked for; null is the one in force now.
   const [age, setAge] = useState<number | null>(null);
   const [result, setResult] = useState<SolarReturn | null>(null);
@@ -59,7 +60,7 @@ export function SolarReturnView({ record, onBack }: Props) {
       .solarReturn({
         chartId: record.id,
         age,
-        orbs: settings.orbs,
+        orbs: orbRules.natal,
         lotOrb: settings.lots.orb,
         lotExactOrb: settings.lots.exactOrb,
       })
@@ -74,7 +75,7 @@ export function SolarReturnView({ record, onBack }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [record, age, saved, settings.orbs, settings.lots.orb, settings.lots.exactOrb]);
+  }, [record, age, saved, orbRules.natal, settings.lots.orb, settings.lots.exactOrb]);
 
   // Place search, a moment after typing stops.
   useEffect(() => {

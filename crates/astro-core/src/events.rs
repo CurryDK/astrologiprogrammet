@@ -11,7 +11,7 @@
 use chrono::{DateTime, Duration, TimeZone, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::aspects::{AngleId, AspectKind, ChartPoint};
+use crate::aspects::{AngleId, AspectKind, ChartPoint, Orbs};
 use crate::chart::{Chart, body_longitude_and_speed};
 use crate::condition::Turn;
 use crate::ephemeris::{self, EphemerisError};
@@ -654,10 +654,10 @@ pub struct CourseOptions {
     pub transit_to_transit: bool,
     pub progressed_to_natal: bool,
     pub progressed_to_progressed: bool,
-    /// Orb of transit aspects, in degrees.
-    pub transit_orb: f64,
-    /// Orb of progression aspects, in degrees.
-    pub progressed_orb: f64,
+    /// Orbs of transit aspects. To natal points the transiting body's counts.
+    pub transit_orbs: Orbs,
+    /// Orbs of progression aspects. To natal points the progressed point's counts.
+    pub progressed_orbs: Orbs,
     pub angle_method: AngleMethod,
     pub birth_time_known: bool,
 }
@@ -827,7 +827,7 @@ pub fn courses(natal: &Chart, options: &CourseOptions) -> Result<CourseResult, E
                       movers: &[(LayerPoint, Vec<(f64, f64)>)],
                       to_natal: bool,
                       among: bool,
-                      orb: f64,
+                      orbs: &Orbs,
                       limits: (f64, f64)| {
         for (index, (mover, track)) in movers.iter().enumerate() {
             let mut others: Vec<(LayerPoint, Option<&[(f64, f64)]>, f64)> = Vec::new();
@@ -852,6 +852,11 @@ pub fn courses(natal: &Chart, options: &CourseOptions) -> Result<CourseResult, E
                     signed(track[i].0 - other_track.map_or(fixed, |t| t[i].0) - offset)
                 };
                 for (offset, kind) in &offsets {
+                    let orb = if other.layer == mover.layer {
+                        orbs.for_pair(*kind, mover.point, other.point)
+                    } else {
+                        orbs.for_point(*kind, mover.point)
+                    };
                     // Courses already followed are skipped up to where their walk ended.
                     let mut done_until = f64::NEG_INFINITY;
                     for i in 0..times.len() {
@@ -951,7 +956,7 @@ pub fn courses(natal: &Chart, options: &CourseOptions) -> Result<CourseResult, E
             }
         }
         let limits = (start - MAX_SPAN_DAYS, end + MAX_SPAN_DAYS);
-        follow(&times, &movers, options.transit_to_natal, options.transit_to_transit, options.transit_orb, limits);
+        follow(&times, &movers, options.transit_to_natal, options.transit_to_transit, &options.transit_orbs, limits);
     }
 
     if options.progressed_to_natal || options.progressed_to_progressed {
@@ -983,7 +988,7 @@ pub fn courses(natal: &Chart, options: &CourseOptions) -> Result<CourseResult, E
                 &movers,
                 options.progressed_to_natal,
                 options.progressed_to_progressed,
-                options.progressed_orb,
+                &options.progressed_orbs,
                 life,
             );
         }
@@ -1267,8 +1272,8 @@ mod tests {
             transit_to_transit: false,
             progressed_to_natal: false,
             progressed_to_progressed: false,
-            transit_orb: 7.0,
-            progressed_orb: 1.0,
+            transit_orbs: Orbs::uniform(7.0),
+            progressed_orbs: Orbs::uniform(1.0),
             angle_method: AngleMethod::NaibodRightAscension,
             birth_time_known: true,
         }
@@ -1300,6 +1305,32 @@ mod tests {
             let apart = signed(sky.at(course.a, jd).unwrap().0 - sky.at(course.b, jd).unwrap().0).abs();
             assert!((apart - 7.0).abs() < 1e-4, "{apart}");
         }
+    }
+
+    #[test]
+    fn a_moving_points_own_orb_decides_its_course() {
+        let natal = natal();
+        let exact = return_moment(natal.utc, 64).unwrap();
+        let sun = ChartPoint::Body(Body::Sun);
+        let mut options = course_options(exact);
+        options.transit_orbs.points.insert(sun, 2.0);
+        let period = courses(&natal, &options).unwrap().courses[0].periods[0];
+        assert!(close(period.enter.unwrap(), exact - Duration::days(2), 12 * 60));
+        assert!(close(period.leave.unwrap(), exact + Duration::days(2), 12 * 60));
+
+        // Among transiting bodies the two orbs are combined. The Sun and
+        // Saturn have different orbs, and the course ends at their mean.
+        let saturn = ChartPoint::Body(Body::Saturn);
+        options.transit_bodies = vec![Body::Sun, Body::Saturn];
+        options.transit_to_natal = false;
+        options.transit_to_transit = true;
+        options.transit_orbs.points.insert(saturn, 6.0);
+        options.end = options.start + Duration::days(370);
+        let found = courses(&natal, &options).unwrap().courses;
+        let sky = Sky { natal: &natal, method: AngleMethod::NaibodRightAscension };
+        let jd = ephemeris::julian_day(found[0].periods[0].leave.unwrap()).unwrap();
+        let apart = signed(sky.at(found[0].a, jd).unwrap().0 - sky.at(found[0].b, jd).unwrap().0).abs();
+        assert!((apart - 4.0).abs() < 1e-4, "{apart}");
     }
 
     #[test]
@@ -1377,7 +1408,7 @@ mod tests {
         let options = CourseOptions {
             transit_bodies: vec![Body::Mercury],
             natal_points: vec![ChartPoint::Body(Body::Venus)],
-            transit_orb: 1.0,
+            transit_orbs: Orbs::uniform(1.0),
             ..course_options(at)
         };
         let result = courses(&shifted, &options).unwrap();

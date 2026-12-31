@@ -5,6 +5,7 @@
       "applying": true,
       "b": "moon",
       "kind": "conjunction",
+      "maxOrb": 7.0,
       "orb": 6.319345397448785,
       "outOfSign": false
     },
@@ -13,6 +14,7 @@
       "applying": true,
       "b": "mercury",
       "kind": "conjunction",
+      "maxOrb": 7.0,
       "orb": 2.2044736425107203,
       "outOfSign": false
     },
@@ -21,6 +23,7 @@
       "applying": false,
       "b": "venus",
       "kind": "conjunction",
+      "maxOrb": 7.0,
       "orb": 1.9532475218067589,
       "outOfSign": false
     },
@@ -29,6 +32,7 @@
       "applying": true,
       "b": "jupiter",
       "kind": "conjunction",
+      "maxOrb": 7.0,
       "orb": 3.251511906389794,
       "outOfSign": false
     },
@@ -37,6 +41,7 @@
       "applying": false,
       "b": "neptune",
       "kind": "square",
+      "maxOrb": 7.0,
       "orb": 1.788078439163428,
       "outOfSign": false
     },
@@ -45,6 +50,7 @@
       "applying": true,
       "b": "northNode",
       "kind": "opposition",
+      "maxOrb": 7.0,
       "orb": 2.7752541886744666,
       "outOfSign": false
     },
@@ -53,6 +59,7 @@
       "applying": true,
       "b": "southNode",
       "kind": "conjunction",
+      "maxOrb": 7.0,
       "orb": 2.7752541886744666,
       "outOfSign": false
     },
@@ -61,6 +68,7 @@
       "applying": false,
       "b": "mars",
       "kind": "conjunction",
+      "maxOrb": 7.0,
       "orb": 6.922078217714102,
       "outOfSign": false
     },
@@ -69,6 +77,7 @@
       "applying": false,
       "b": "saturn",
       "kind": "conjunction",
+      "maxOrb": 7.0,
       "orb": 5.1832974676022445,
       "outOfSign": false
     },
@@ -77,6 +86,7 @@
       "applying": true,
       "b": "neptune",
       "kind": "square",
+      "maxOrb": 7.0,
       "orb": 4.531266958285414,
       "outOfSign": false
     },
@@ -85,6 +95,7 @@
       "applying": true,
       "b": "venus",
       "kind": "conjunction",
+      "maxOrb": 7.0,
       "orb": 0.25122612070396144,
       "outOfSign": false
     },
@@ -93,6 +104,7 @@
       "applying": false,
       "b": "jupiter",
       "kind": "conjunction",
+      "maxOrb": 7.0,
       "orb": 1.0470382638790738,
       "outOfSign": false
     },
@@ -101,6 +113,7 @@
       "applying": true,
       "b": "neptune",
       "kind": "square",
+      "maxOrb": 7.0,
       "orb": 3.992552081674148,
       "outOfSign": false
     },
@@ -109,6 +122,7 @@
       "applying": false,
       "b": "northNode",
       "kind": "opposition",
+      "maxOrb": 7.0,
       "orb": 0.5707805461637463,
       "outOfSign": false
     },
@@ -117,6 +131,7 @@
       "applying": false,
       "b": "southNode",
       "kind": "conjunction",
+      "maxOrb": 7.0,
       "orb": 0.5707805461637463,
       "outOfSign": false
     },
@@ -125,6 +140,7 @@
       "applying": true,
       "b": "jupiter",
       "kind": "conjunction",
+      "maxOrb": 7.0,
       "orb": 1.2982643845830353,
       "outOfSign": false
     },
@@ -133,6 +149,7 @@
       "applying": false,
       "b": "neptune",
       "kind": "square",
+      "maxOrb": 7.0,
       "orb": 3.74132596097013,
       "outOfSign": false
     },
@@ -141,6 +158,7 @@
       "applying": true,
       "b": "northNode",
       "kind": "opposition",
+      "maxOrb": 7.0,
       "orb": 0.8220066668677077,
       "outOfSign": false
     },
@@ -149,6 +167,7 @@
       "applying": true,
       "b": "southNode",
       "kind": "conjunction",
+      "maxOrb": 7.0,
       "orb": 0.8220066668677077,
       "outOfSign": false
     },
@@ -157,6 +176,7 @@
       "applying": true,
       "b": "saturn",
       "kind": "conjunction",
+      "maxOrb": 7.0,
       "orb": 1.7387807501118573,
       "outOfSign": false
     },
@@ -165,6 +185,7 @@
       "applying": false,
       "b": "neptune",
       "kind": "square",
+      "maxOrb": 7.0,
       "orb": 5.039590345553165,
       "outOfSign": false
     },
@@ -173,6 +194,7 @@
       "applying": false,
       "b": "northNode",
       "kind": "opposition",
+      "maxOrb": 7.0,
       "orb": 0.47625771771532754,
       "outOfSign": false
     },
@@ -181,6 +203,7 @@
       "applying": false,
       "b": "southNode",
       "kind": "conjunction",
+      "maxOrb": 7.0,
       "orb": 0.47625771771532754,
       "outOfSign": false
     },
@@ -189,6 +212,7 @@
       "applying": false,
       "b": "pluto",
       "kind": "sextile",
+      "maxOrb": 7.0,
       "orb": 4.032653950669101,
       "outOfSign": false
     },
@@ -197,6 +221,7 @@
       "applying": true,
       "b": "northNode",
       "kind": "square",
+      "maxOrb": 7.0,
       "orb": 4.5633326278378945,
       "outOfSign": false
     },
@@ -205,6 +230,7 @@
       "applying": true,
       "b": "southNode",
       "kind": "square",
+      "maxOrb": 7.0,
       "orb": 4.563332627837866,
       "outOfSign": false
     },
@@ -213,6 +239,7 @@
       "applying": true,
       "b": "midheaven",
       "kind": "trine",
+      "maxOrb": 7.0,
       "orb": 2.1820198326674642,
       "outOfSign": false
     },
@@ -221,6 +248,7 @@
       "applying": false,
       "b": "midheaven",
       "kind": "opposition",
+      "maxOrb": 7.0,
       "orb": 6.214673783336593,
       "outOfSign": false
     }

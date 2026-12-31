@@ -154,8 +154,8 @@ struct LiveChart {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct ProgressionInput {
-    /// Maximum orb of progression aspects, in degrees.
-    orb: f64,
+    /// Maximum orbs of progression aspects.
+    orbs: Orbs,
     angle_method: AngleMethod,
 }
 
@@ -321,28 +321,27 @@ fn local_resolve(date: String, time: Option<String>, zone: String) -> Result<Res
 
 /// The transits and secondary progressions to a natal chart at a moment
 /// (now when absent), optionally moved one navigation step. Both layers
-/// always share that moment. `orb` is the maximum orb of transit aspects.
+/// always share that moment. `orbs` are the maximum orbs of transit aspects.
 #[tauri::command]
 fn live_chart(
     birth: BirthInput,
     at: Option<DateTime<Utc>>,
     step: Option<StepInput>,
     zone: String,
-    orb: f64,
+    orbs: Orbs,
     profections: ProfectionOptions,
     progression: ProgressionInput,
 ) -> Result<LiveChart, String> {
-    if !orb.is_finite() || orb < 0.0 {
+    if !orbs.is_valid() {
         return Err("ugyldig orb for transitter".to_string());
     }
-    if !progression.orb.is_finite() || progression.orb < 0.0 {
+    if !progression.orbs.is_valid() {
         return Err("ugyldig orb for progressioner".to_string());
     }
     let at = moment_for(at, step, &named_zone(&zone))?;
     let born = resolve_input(&birth)?;
     let natal = compute_chart(born.utc, birth.latitude, birth.longitude).map_err(|e| e.to_string())?;
     let transit = compute_chart(at.utc, birth.latitude, birth.longitude).map_err(|e| e.to_string())?;
-    let orbs = Orbs::uniform(orb);
     let rising_sign = natal.houses[0].sign;
 
     let to_natal = transit_aspects(&transit, &natal, &orbs);
@@ -372,7 +371,7 @@ fn live_chart(
         &natal,
         at.utc,
         &ProgressionOptions {
-            orb: progression.orb,
+            orbs: progression.orbs,
             angle_method: progression.angle_method,
             birth_time_known: !born.time_assumed,
         },
@@ -648,6 +647,8 @@ struct TimedCourse {
     periods: Vec<TimedPeriod>,
     exact: Vec<Moment>,
     days_in_orb: f64,
+    /// What the report's orb filter compares with.
+    closest_orb: f64,
     uncertain: bool,
 }
 
@@ -669,10 +670,8 @@ const MAX_TRANSIT_COURSE_DAYS: i64 = 740;
 /// with when it enters the orb, is exact and leaves the orb.
 #[tauri::command]
 async fn aspect_courses(birth: BirthInput, mut options: CourseOptions, zone: String) -> Result<CourseReply, String> {
-    for orb in [options.transit_orb, options.progressed_orb] {
-        if !orb.is_finite() || orb < 0.0 {
-            return Err("ugyldig orb".to_string());
-        }
+    if !options.transit_orbs.is_valid() || !options.progressed_orbs.is_valid() {
+        return Err("ugyldig orb".to_string());
     }
     let transits =
         !options.transit_bodies.is_empty() && (options.transit_to_natal || options.transit_to_transit);
@@ -704,6 +703,7 @@ async fn aspect_courses(birth: BirthInput, mut options: CourseOptions, zone: Str
                 .collect::<Result<Vec<_>, String>>()?,
             exact: course.exact.iter().map(|utc| moment(*utc)).collect::<Result<Vec<_>, String>>()?,
             days_in_orb: course.days_in_orb,
+            closest_orb: course.closest_orb,
             uncertain: course.uncertain,
         })
     };

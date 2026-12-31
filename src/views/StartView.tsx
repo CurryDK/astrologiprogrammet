@@ -3,7 +3,7 @@ import { api } from "../api";
 import { aspectsForView } from "../aspectFilter";
 import { countryName, formatBirthDate, type ChartRecord, type ComputedChart } from "../astro";
 import { ChartWheel } from "../components/ChartWheel";
-import { useSettings } from "../settings";
+import { useOrbRules, useSettings } from "../settings";
 
 // Until a home place can be chosen, the sky is shown as seen from
 // Copenhagen. Planet positions barely depend on the place; the angles and
@@ -22,6 +22,7 @@ type Props = {
 /** Start screen: "Himlen lige nu" and the selected natal charts (specification §3). */
 export function StartView({ charts, onOpen, onArchive }: Props) {
   const { settings } = useSettings();
+  const orbRules = useOrbRules();
   const [sky, setSky] = useState<ComputedChart | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,7 +30,7 @@ export function StartView({ charts, onOpen, onArchive }: Props) {
     let cancelled = false;
     const load = () =>
       api
-        .skyNow(HOME.latitude, HOME.longitude, settings.orbs)
+        .skyNow(HOME.latitude, HOME.longitude, orbRules.natal)
         .then((result) => {
           if (cancelled) return;
           setSky(result);
@@ -44,7 +45,7 @@ export function StartView({ charts, onOpen, onArchive }: Props) {
       cancelled = true;
       clearInterval(timer);
     };
-  }, [settings.orbs]);
+  }, [orbRules.natal]);
 
   const featured = charts.filter((chart) => chart.featured);
 

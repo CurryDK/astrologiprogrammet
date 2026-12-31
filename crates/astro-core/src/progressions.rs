@@ -40,10 +40,11 @@ pub enum AngleMethod {
     NaibodLongitude,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ProgressionOptions {
-    /// Maximum orb of progression aspects, in degrees.
-    pub orb: f64,
+    /// Maximum orbs of progression aspects. To natal points the progressed
+    /// point's orb counts.
+    pub orbs: Orbs,
     pub angle_method: AngleMethod,
     /// False when the birth time is unknown: the progressed angles, the
     /// house placements and every aspect involving an angle are left out
@@ -82,6 +83,8 @@ pub struct ProgressedAspect {
     pub kind: AspectKind,
     /// Absolute distance from exactness in degrees.
     pub orb: f64,
+    /// The largest orb allowed for this aspect.
+    pub max_orb: f64,
     /// True when the progressed point's motion is shrinking the orb.
     pub applying: bool,
     pub out_of_sign: bool,
@@ -239,7 +242,7 @@ pub fn progressions(
         ProgressedAngles { ascendant: angle(ascendant.1), midheaven: angle(midheaven.1) }
     });
 
-    let orbs = Orbs::uniform(options.orb);
+    let orbs = &options.orbs;
     // The natal points stand still; only the progressed point's motion
     // decides applying or separating.
     let natal_points: Vec<AspectPoint> = natal
@@ -269,19 +272,20 @@ pub fn progressions(
             if matches!(moving.id, ChartPoint::Angle(_)) && matches!(fixed.id, ChartPoint::Angle(_)) {
                 continue;
             }
-            if let Some(aspect) = aspect_between(moving, fixed, &orbs) {
+            if let Some(aspect) = aspect_between(moving, fixed, |kind| orbs.for_point(kind, moving.id)) {
                 to_natal.push(ProgressedAspect {
                     progressed: moving.id,
                     natal: fixed.id,
                     kind: aspect.kind,
                     orb: aspect.orb,
+                    max_orb: aspect.max_orb,
                     applying: aspect.applying,
                     out_of_sign: aspect.out_of_sign,
                 });
             }
         }
     }
-    let to_progressed = find_aspects(&progressed_bodies, &orbs);
+    let to_progressed = find_aspects(&progressed_bodies, orbs);
 
     Ok(Some(Progressions { utc, age_years, positions, angles, to_natal, to_progressed }))
 }
@@ -396,7 +400,7 @@ mod tests {
     }
 
     const OPTIONS: ProgressionOptions = ProgressionOptions {
-        orb: 1.0,
+        orbs: Orbs::uniform(1.0),
         angle_method: AngleMethod::NaibodRightAscension,
         birth_time_known: true,
     };
@@ -508,7 +512,7 @@ mod tests {
     #[test]
     fn aspects_follow_decision_seven() {
         let natal = natal();
-        let options = ProgressionOptions { orb: 3.0, ..OPTIONS };
+        let options = ProgressionOptions { orbs: Orbs::uniform(3.0), ..OPTIONS };
         let report = progressions(&natal, years_after(&natal, 27.0), &options).unwrap().unwrap();
         assert!(report.to_natal.iter().all(|a| a.orb <= 3.0));
         // Never a progressed angle to a natal angle.
@@ -539,7 +543,7 @@ mod tests {
     #[test]
     fn an_unknown_birth_time_leaves_out_angles_and_houses() {
         let natal = natal();
-        let options = ProgressionOptions { orb: 5.0, birth_time_known: false, ..OPTIONS };
+        let options = ProgressionOptions { orbs: Orbs::uniform(5.0), birth_time_known: false, ..OPTIONS };
         for age in [10.0, 33.0, 61.0] {
             let report = progressions(&natal, years_after(&natal, age), &options).unwrap().unwrap();
             assert!(report.angles.is_none());

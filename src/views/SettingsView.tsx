@@ -5,19 +5,49 @@ import {
   BODIES,
   ELEMENTS,
   ELEMENT_NAMES,
+  POINTS,
   POINT_GLYPHS,
   POINT_NAMES,
   RATINGS,
   type AngleMethod,
   type LeapDayBirthday,
+  type PairOrb,
+  type PointId,
   type YearStart,
 } from "../astro";
 import { RATING_NAMES } from "../conditionText";
-import { DEFAULT_SETTINGS, useSettings, type LayerLines, type ModernDecanRulers, type TimeLordMark, type WheelOrientation } from "../settings";
+import {
+  DEFAULT_SETTINGS,
+  MAX_ORB,
+  ORB_LAYERS,
+  useSettings,
+  type LayerLines,
+  type ModernDecanRulers,
+  type OrbLayer,
+  type TimeLordMark,
+  type WheelOrientation,
+} from "../settings";
+
+const ORB_LAYER_NAMES: Record<OrbLayer, string> = {
+  natal: "Natal",
+  transit: "Transit",
+  progressed: "Progressiv",
+};
 
 /** Colours and orbs. Every change takes effect at once and is remembered. */
 export function SettingsView() {
   const { settings, update } = useSettings();
+  const { pointOrbs } = settings;
+  const noPointOrbs = ORB_LAYERS.every((layer) => Object.keys(pointOrbs[layer]).length === 0);
+
+  /** Gives a point its own orb in a layer; without one it follows the general orb again. */
+  const setPointOrb = (layer: OrbLayer, point: PointId, orb: number | null) =>
+    update((s) => {
+      const orbs = { ...s.pointOrbs[layer] };
+      if (orb === null) delete orbs[point];
+      else orbs[point] = orb;
+      return { ...s, pointOrbs: { ...s.pointOrbs, [layer]: orbs } };
+    });
 
   return (
     <div className="settings">
@@ -242,6 +272,91 @@ export function SettingsView() {
           Standard er 1° orb for både progression → natal og progression → progression, og Naibod
           i rektascension for de progressive akser. Én dag efter fødslen svarer til ét tropisk år
           (365,2422 dage). Progressioner og transitter følger altid samme tidspunkt i Live Chart.
+        </p>
+      </section>
+
+      <section className="panel">
+        <h2>Orb pr. planet</h2>
+        <table className="point-orbs">
+          <thead>
+            <tr>
+              <th colSpan={2}>Orb (grader)</th>
+              {ORB_LAYERS.map((layer) => (
+                <th key={layer}>{ORB_LAYER_NAMES[layer]}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {POINTS.map((point) => {
+              const angle = point === "ascendant" || point === "midheaven";
+              return (
+                <tr key={point}>
+                  <td className="glyph" style={angle ? undefined : { color: settings.colors.bodies[point] }}>
+                    {angle ? "" : POINT_GLYPHS[point]}
+                  </td>
+                  <td>{POINT_NAMES[point]}</td>
+                  {ORB_LAYERS.map((layer) => (
+                    <td key={layer}>
+                      {/* Transits have no Ascendant or Midheaven of their own. */}
+                      {!(angle && layer === "transit") && (
+                        <input
+                          type="number"
+                          min={0}
+                          max={MAX_ORB}
+                          step={0.5}
+                          aria-label={`${ORB_LAYER_NAMES[layer]} orb for ${POINT_NAMES[point]}`}
+                          placeholder={
+                            layer === "natal"
+                              ? "–"
+                              : String(layer === "transit" ? settings.transits.orb : settings.progressions.orb)
+                          }
+                          value={pointOrbs[layer][point] ?? ""}
+                          onChange={(e) => {
+                            const value = e.target.valueAsNumber;
+                            if (Number.isFinite(value)) {
+                              if (value >= 0 && value <= MAX_ORB) setPointOrb(layer, point, value);
+                            } else if (!e.target.validity.badInput) {
+                              setPointOrb(layer, point, null);
+                            }
+                          }}
+                        />
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <label className="stacked">
+          Når to planeter i samme horoskop har forskellig orb, gælder
+          <select
+            aria-label="Orb mellem to planeter"
+            value={pointOrbs.pair}
+            onChange={(e) =>
+              update((s) => ({ ...s, pointOrbs: { ...s.pointOrbs, pair: e.target.value as PairOrb } }))
+            }
+          >
+            <option value="mean">Gennemsnittet af de to</option>
+            <option value="largest">Den største af de to</option>
+            <option value="smallest">Den mindste af de to</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          disabled={noPointOrbs}
+          onClick={() =>
+            update((s) => ({ ...s, pointOrbs: { ...s.pointOrbs, natal: {}, transit: {}, progressed: {} } }))
+          }
+        >
+          Ryd alle
+        </button>
+        <p className="muted">
+          Et tomt felt følger den almindelige orb: aspekttypens for natale aspekter og den fælles orb
+          for transitter og progressioner. Et udfyldt felt gælder for alle aspekttyper. Mellem lagene
+          (transit → natal og progression → natal) er det den transiterende eller progredierede
+          planets orb, der gælder. Kolonnen Natal bruges også i Solar Return og under Transitter.
+          Lots og Planetary Condition har deres egne grænser.
         </p>
       </section>
 

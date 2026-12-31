@@ -27,7 +27,7 @@ import { Box, PanelBoard, ResetLayoutButton } from "../components/PanelBoard";
 import { PositionsTable } from "../components/PositionsTable";
 import { ProfectionPanel, useProfectionYear } from "../components/ProfectionPanel";
 import { markedTimeLord } from "../timeLordMark";
-import { useSettings } from "../settings";
+import { useOrbRules, useSettings } from "../settings";
 
 type Props = {
   record: ChartRecord;
@@ -45,6 +45,7 @@ type Props = {
 /** A natal chart: wheel, Planetary Condition, profections, positions, aspect overview and the seven lots. */
 export function ChartView({ record, onEdit, onLive, onSolarReturn, onReport, onDeleted, onChanged }: Props) {
   const { settings, update } = useSettings();
+  const orbRules = useOrbRules();
   const [computed, setComputed] = useState<ComputedChart | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -58,7 +59,7 @@ export function ChartView({ record, onEdit, onLive, onSolarReturn, onReport, onD
   useEffect(() => {
     let cancelled = false;
     api
-      .chartCompute(birthInputOf(record), settings.orbs, {
+      .chartCompute(birthInputOf(record), orbRules.natal, {
         sectOverride: record.sectOverride,
         orb: settings.lots.orb,
         exactOrb: settings.lots.exactOrb,
@@ -74,7 +75,7 @@ export function ChartView({ record, onEdit, onLive, onSolarReturn, onReport, onD
     return () => {
       cancelled = true;
     };
-  }, [record, settings.orbs, settings.lots.orb, settings.lots.exactOrb]);
+  }, [record, orbRules.natal, settings.lots.orb, settings.lots.exactOrb]);
 
   async function setSectOverride(sectOverride: Sect | null) {
     await api.chartSave({ ...record, sectOverride });

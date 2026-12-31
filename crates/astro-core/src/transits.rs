@@ -20,6 +20,8 @@ pub struct TransitAspect {
     pub kind: AspectKind,
     /// Absolute distance from exactness in degrees.
     pub orb: f64,
+    /// The largest orb allowed for this aspect.
+    pub max_orb: f64,
     /// True when the transiting body's motion is shrinking the orb.
     pub applying: bool,
     pub out_of_sign: bool,
@@ -27,7 +29,8 @@ pub struct TransitAspect {
 
 /// Every aspect within orb from a transiting body to a natal body or angle,
 /// grouped by transiting body in display order. The natal points stand
-/// still; only the transiting body's motion decides applying/separating.
+/// still; only the transiting body's motion decides applying/separating, and
+/// only the transiting body's orb counts.
 pub fn transit_aspects(transit: &Chart, natal: &Chart, orbs: &Orbs) -> Vec<TransitAspect> {
     let natal_points: Vec<AspectPoint> = natal
         .aspect_points()
@@ -42,12 +45,13 @@ pub fn transit_aspects(transit: &Chart, natal: &Chart, orbs: &Orbs) -> Vec<Trans
             speed: position.speed,
         };
         for fixed in &natal_points {
-            if let Some(aspect) = aspect_between(&moving, fixed, orbs) {
+            if let Some(aspect) = aspect_between(&moving, fixed, |kind| orbs.for_point(kind, moving.id)) {
                 found.push(TransitAspect {
                     transit: position.body,
                     natal: fixed.id,
                     kind: aspect.kind,
                     orb: aspect.orb,
+                    max_orb: aspect.max_orb,
                     applying: aspect.applying,
                     out_of_sign: aspect.out_of_sign,
                 });
@@ -211,6 +215,19 @@ mod tests {
 
     fn distance(a: f64, b: f64) -> f64 {
         signed(a - b).abs()
+    }
+
+    #[test]
+    fn only_the_transiting_bodys_own_orb_counts() {
+        init();
+        let natal = compute_chart(utc(1962, 2, 4, 13, 20), 55.6759, 12.5655).unwrap();
+        let sun = ChartPoint::Body(Body::Sun);
+        let mut orbs = Orbs::uniform(3.0);
+        orbs.points.insert(sun, 8.0);
+        let found = transit_aspects(&natal, &natal, &orbs);
+        assert!(found.iter().all(|a| a.max_orb == if a.transit == Body::Sun { 8.0 } else { 3.0 }));
+        assert!(found.iter().all(|a| a.orb <= a.max_orb));
+        assert!(found.iter().any(|a| a.natal == sun && a.transit != Body::Sun));
     }
 
     #[test]

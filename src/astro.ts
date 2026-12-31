@@ -127,6 +127,8 @@ export type Aspect = {
   kind: AspectKind;
   /** Absolute distance from exactness, in degrees. */
   orb: number;
+  /** The largest orb allowed for this aspect between these points. */
+  maxOrb: number;
   applying: boolean;
   outOfSign: boolean;
 };
@@ -411,8 +413,8 @@ export type CourseOptions = AspectGroups & {
   progressedPoints: PointId[];
   natalPoints: PointId[];
   aspectKinds: AspectKind[];
-  transitOrb: number;
-  progressedOrb: number;
+  transitOrbs: OrbRules;
+  progressedOrbs: OrbRules;
   angleMethod: AngleMethod;
   birthTimeKnown: boolean;
 };
@@ -637,6 +639,8 @@ export type TransitAspect = {
   natal: PointId;
   kind: AspectKind;
   orb: number;
+  /** The largest orb allowed for this aspect. */
+  maxOrb: number;
   applying: boolean;
   outOfSign: boolean;
 };
@@ -674,6 +678,8 @@ export type ProgressedAspect = {
   natal: PointId;
   kind: AspectKind;
   orb: number;
+  /** The largest orb allowed for this aspect. */
+  maxOrb: number;
   applying: boolean;
   outOfSign: boolean;
 };
@@ -769,6 +775,13 @@ export function localZone(): string {
 }
 
 export type Orbs = Record<AspectKind, number>;
+
+/** Which orb counts between two points of the same layer when their own orbs differ. */
+export type PairOrb = "mean" | "largest" | "smallest";
+export const PAIR_ORBS: PairOrb[] = ["mean", "largest", "smallest"];
+
+/** The orbs of one layer: per aspect type, and for the points that have their own. */
+export type OrbRules = Orbs & { points: Partial<Record<PointId, number>>; pair: PairOrb };
 
 export type BirthInput = {
   date: string;

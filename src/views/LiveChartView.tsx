@@ -39,7 +39,7 @@ import {
   transitToTransitForView,
 } from "../liveFilter";
 import { formatShift, minutesBetween, shiftClock, type BirthClock } from "../rectification";
-import { useSettings, type Settings } from "../settings";
+import { useOrbRules, useSettings, type Settings } from "../settings";
 import type { LiveMoment } from "../App";
 
 type Props = {
@@ -81,6 +81,7 @@ const RECTIFY_STEPS: [string, number][] = [
  */
 export function LiveChartView({ record, initialAt, onBack, onTiming, onRectified }: Props) {
   const { settings, update } = useSettings();
+  const orbRules = useOrbRules();
   const zone = localZone();
   const [natal, setNatal] = useState<ComputedChart | null>(null);
   const [live, setLive] = useState<LiveChart | null>(null);
@@ -109,9 +110,7 @@ export function LiveChartView({ record, initialAt, onBack, onTiming, onRectified
     [record, adjusted],
   );
 
-  const { orb } = settings.transits;
   const { yearStart, leapDay } = settings.profections;
-  const progressionOrb = settings.progressions.orb;
   const { angleMethod } = settings.progressions;
 
   const load = useCallback(
@@ -125,9 +124,9 @@ export function LiveChartView({ record, initialAt, onBack, onTiming, onRectified
           at,
           step,
           zone,
-          orb,
+          orbs: orbRules.transit,
           profections: { yearStart, leapDay },
-          progression: { orb: progressionOrb, angleMethod },
+          progression: { orbs: orbRules.progressed, angleMethod },
         });
         shownAt.current = result.at.utc;
         setLive(result);
@@ -138,7 +137,7 @@ export function LiveChartView({ record, initialAt, onBack, onTiming, onRectified
         busy.current = false;
       }
     },
-    [working, zone, orb, yearStart, leapDay, progressionOrb, angleMethod],
+    [working, zone, orbRules.transit, yearStart, leapDay, orbRules.progressed, angleMethod],
   );
 
   // First load, and again when the chart, the adjusted birth time or a
@@ -150,7 +149,7 @@ export function LiveChartView({ record, initialAt, onBack, onTiming, onRectified
   useEffect(() => {
     let cancelled = false;
     api
-      .chartCompute(birthInputOf(working), settings.orbs, {
+      .chartCompute(birthInputOf(working), orbRules.natal, {
         sectOverride: working.sectOverride,
         orb: settings.lots.orb,
         exactOrb: settings.lots.exactOrb,
@@ -164,7 +163,7 @@ export function LiveChartView({ record, initialAt, onBack, onTiming, onRectified
     return () => {
       cancelled = true;
     };
-  }, [working, settings.orbs, settings.lots.orb, settings.lots.exactOrb]);
+  }, [working, orbRules.natal, settings.lots.orb, settings.lots.exactOrb]);
 
   const goTo = (utc: string) => load(utc, null);
   const setTransits = (change: (t: Settings["transits"]) => Settings["transits"]) =>
@@ -298,7 +297,6 @@ export function LiveChartView({ record, initialAt, onBack, onTiming, onRectified
                           settings,
                           "wheel",
                         ),
-                        orb: progressionOrb,
                       }
                     : undefined
                 }
@@ -308,7 +306,6 @@ export function LiveChartView({ record, initialAt, onBack, onTiming, onRectified
                         positions: live.positions.filter((p) => settings.transits.showInWheel[p.body]),
                         toNatal: transitToNatalForView(live.toNatal, settings, "wheel", planets),
                         toTransit: transitToTransitForView(live.toTransit, settings, "wheel", planets),
-                        orb,
                       }
                     : undefined
                 }
@@ -700,8 +697,8 @@ export function LiveChartView({ record, initialAt, onBack, onTiming, onRectified
               </table>
               <p className="muted legend">
                 Natalplaneternes synlighed og aspekter vælges under “Visning” ved horoskopet. Orb for
-                transitaspekter ({orb}°) og progressionsaspekter ({progressionOrb}°) ændres under
-                Indstillinger.
+                transitaspekter ({settings.transits.orb}°), progressionsaspekter ({settings.progressions.orb}°) og de
+                enkelte planeter ændres under Indstillinger.
               </p>
             </Box>
 

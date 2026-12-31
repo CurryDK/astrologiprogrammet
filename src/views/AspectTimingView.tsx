@@ -22,7 +22,7 @@ import { PointFilter } from "../components/PointFilter";
 import { CourseTimeline, OrbFilterControl } from "../components/ReportTimelines";
 import { withinOrb } from "../reportTimeline";
 import { defaultPointChoice, formatDays, layerPointName } from "../eventText";
-import { useSettings } from "../settings";
+import { useOrbRules, useSettings } from "../settings";
 import { GROUP_LABELS } from "./EventSearchView";
 
 type Props = {
@@ -88,6 +88,7 @@ function periodDays(period: AspectCourse["periods"][number]): number | null {
  */
 export function AspectTimingView({ record, initialMoment, onBack, onLive }: Props) {
   const { settings, update } = useSettings();
+  const orbRules = useOrbRules();
   const zone = localZone();
   const groups = settings.timing.groups;
   const [period, setPeriod] = useState<Period>("active");
@@ -134,8 +135,8 @@ export function AspectTimingView({ record, initialMoment, onBack, onLive }: Prop
           natalPoints: choice.natalPoints,
           aspectKinds: choice.kinds,
           ...groups,
-          transitOrb: settings.transits.orb,
-          progressedOrb: settings.progressions.orb,
+          transitOrbs: orbRules.transit,
+          progressedOrbs: orbRules.progressed,
           angleMethod: settings.progressions.angleMethod,
           birthTimeKnown: record.birthTime !== null,
         },
@@ -241,7 +242,7 @@ export function AspectTimingView({ record, initialMoment, onBack, onLive }: Prop
           </div>
           <p className="muted legend">
             Orb: transitter {formatOrb(settings.transits.orb)}, progressioner{" "}
-            {formatOrb(settings.progressions.orb)} (ændres under Indstillinger).
+            {formatOrb(settings.progressions.orb)}; planeter med egen orb følger den (ændres under Indstillinger).
           </p>
           <OrbFilterControl
             label="Vis kun aspekter, der kommer inden for"

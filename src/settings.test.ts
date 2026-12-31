@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS, mergeOver, settingsFromStored } from "./settings";
+import { DEFAULT_SETTINGS, mergeOver, settingsFromStored, orbRules } from "./settings";
 
 describe("mergeOver", () => {
   it("uses the defaults when nothing is stored", () => {
@@ -120,5 +120,31 @@ describe("lot settings", () => {
     expect(settingsFromStored({ wheel: { orientation: "risingSign" } }).wheel.orientation).toBe("risingSign");
     expect(settingsFromStored({ wheel: { orientation: "other" } }).wheel.orientation).toBe("ascendant");
     expect(settings.colors.elements).toEqual(DEFAULT_SETTINGS.colors.elements);
+  });
+});
+
+describe("orbs of single planets", () => {
+  it("keeps usable stored orbs, 0 included, and leaves the rest out", () => {
+    const { pointOrbs } = settingsFromStored({
+      pointOrbs: { natal: { moon: 8, sun: 0, mars: "wide", venus: -1, chiron: 3 }, transit: null, pair: "sum" },
+    });
+    expect(pointOrbs).toEqual({ natal: { moon: 8, sun: 0 }, transit: {}, progressed: {}, pair: "mean" });
+  });
+
+  it("are empty for settings saved before they existed", () => {
+    expect(settingsFromStored({ orbs: { square: 5 } }).pointOrbs).toEqual(DEFAULT_SETTINGS.pointOrbs);
+  });
+
+  it("go with the general orbs of their own layer", () => {
+    const rules = orbRules(
+      settingsFromStored({
+        orbs: { square: 5 },
+        transits: { orb: 4 },
+        pointOrbs: { natal: { moon: 8 }, transit: { moon: 2 }, pair: "largest" },
+      }),
+    );
+    expect(rules.natal).toMatchObject({ square: 5, trine: 7, points: { moon: 8 }, pair: "largest" });
+    expect(rules.transit).toMatchObject({ square: 4, trine: 4, points: { moon: 2 } });
+    expect(rules.progressed).toMatchObject({ square: 1, points: {} });
   });
 });

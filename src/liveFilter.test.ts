@@ -39,6 +39,7 @@ const toNatal = (t: Body, n: TransitAspect["natal"]): TransitAspect => ({
   natal: n,
   kind: "trine",
   orb: 1,
+  maxOrb: 7,
   applying: true,
   outOfSign: false,
 });
@@ -48,6 +49,7 @@ const toTransit = (a: Body, b: Body): Aspect => ({
   b,
   kind: "square",
   orb: 1,
+  maxOrb: 7,
   applying: true,
   outOfSign: false,
 });
