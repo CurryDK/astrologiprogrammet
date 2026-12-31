@@ -13,6 +13,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.14.1",
+    date: "2026-12-31",
+    added: [
+      "Indstillinger: under “Orb pr. planet” kan hver planet og hvert punkt få sin egen orb som natal, transit og progression. Et tomt felt følger den almindelige orb.",
+    ],
+    changed: ["Når musen holdes over versionsnummeret øverst til højre, står der nu “Se, hvad der er nyt”."],
+  },
+  {
     version: "0.14.0",
     date: "2026-12-09",
     added: [
