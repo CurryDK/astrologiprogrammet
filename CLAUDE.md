@@ -143,13 +143,14 @@ Only release when asked. Installed copies pick up the newest release on next sta
 
 0. Add an entry at the top of `src/changelog.ts` (Danish, split into added and changed); `pnpm test` fails if the newest entry is not the version in `package.json`.
 1. Set the same version in `package.json` (`"version"`) and the root `Cargo.toml` (`[workspace.package]`), then `cargo update --workspace --offline` to refresh `Cargo.lock`.
-2. Commit, `git tag vX.Y.Z`, `git push origin main vX.Y.Z`.
-3. The `Release` workflow runs all tests, builds the NSIS installer, signs the update and publishes it. Watch it with `gh run watch <id> --exit-status` in the background.
+2. Commit, `git tag vX.Y.Z`, `git push origin main vX.Y.Z`. Merging a pull request that raises the version does the same: `main` with a version that has no tag starts the release, and the workflow creates the tag.
+3. The `Release` workflow waits for the owner's approval in the `release` environment (the GitHub app, or the run's page; from this PC `gh api -X POST repos/CurryDK/astrologiprogrammet/actions/runs/<id>/pending_deployments` with the environment's id, `state=approved` and a comment). Only approve when asked to release. It then runs all tests, builds the NSIS installer, signs the update and publishes it. Watch it with `gh run watch <id> --exit-status` in the background.
 4. Confirm `https://github.com/CurryDK/astrologiprogrammet/releases/latest/download/latest.json` shows the new version.
 
 Notes:
 
 - The update signing key is at `%USERPROFILE%\.tauri\astrologiprogrammet.key` (no password) and in the repository secret `TAURI_SIGNING_PRIVATE_KEY`. If the secret must be set again, use Bash (`gh secret set NAME < file`); piping through PowerShell adds a byte-order mark that breaks signing.
 - "Send feedback" is built in at compile time from the repository secrets `FEEDBACK_RELAY_URL` and `FEEDBACK_RELAY_KEY`; the GitHub token itself lives only in the Worker (`relay/README.md`). Never put either in a tracked file.
+- Feedback is worked on unattended once a day on the home server (`rust-server`, user `astrofeedback`, files in `~/astro-feedback`: `run.sh`, `prompt.md`, `settings.json`). A run reads the open issues of the private feedback repository and opens one pull request `feedback/<date>` with a version bump; it never merges or releases. Issues carry the labels `pr-open` (a pull request exists) and `needs-answer` (waiting for the developer). The server's copy of `docs/` is not updated by itself: copy new decision documents there.
 - The repository is public. Keep personal details out of tracked files, and keep `docs/` ignored. Commits use the GitHub no-reply address configured in this repository.
 - The project is AGPL-3.0-or-later because Swiss Ephemeris requires it.

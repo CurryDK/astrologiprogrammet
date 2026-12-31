@@ -1,16 +1,62 @@
 name: Release
 
-# Pushing a tag like v0.0.2 builds the Windows installer, signs the update
-# and publishes both as a GitHub release. Installed copies pick it up from
-# the release's latest.json on next start.
+# Builds the Windows installer, signs the update and publishes both as a
+# GitHub release. Installed copies pick it up from the release's latest.json
+# on next start.
+#
+# A release starts in one of two ways:
+#   - a tag like v0.0.2 is pushed, or
+#   - `main` gets a version in package.json that has no tag yet, as when a
+#     pull request with a version bump is merged; the tag is then created here.
+# Either way the build waits for an approval in the `release` environment
+# (the repository's owner, in the GitHub app or on the run's page), so nothing
+# that can merely push to the repository can publish to the installed copies.
 on:
   push:
     tags:
       - "v*"
+    branches:
+      - main
+
+# One release at a time; a second waits for the first.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
+  decide:
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.decide.outputs.release }}
+      tag: ${{ steps.decide.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is this push a release?
+        id: decide
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            if [ "$GITHUB_REF_NAME" != "$tag" ]; then
+              echo "::error::The tag $GITHUB_REF_NAME is not the version in package.json ($tag)"
+              exit 1
+            fi
+            echo "The tag $tag was pushed: release"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          elif git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+            echo "$tag is released already: nothing to do"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "main has $tag, which has no tag yet: release"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
   release:
+    needs: decide
+    if: needs.decide.outputs.release == 'true'
     runs-on: windows-latest
+    environment: release
     permissions:
       contents: write
     steps:
@@ -58,7 +104,7 @@ jobs:
           FEEDBACK_RELAY_URL: ${{ secrets.FEEDBACK_RELAY_URL }}
           FEEDBACK_RELAY_KEY: ${{ secrets.FEEDBACK_RELAY_KEY }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: "Astrologiprogrammet ${{ github.ref_name }}"
+          tagName: ${{ needs.decide.outputs.tag }}
+          releaseName: "Astrologiprogrammet ${{ needs.decide.outputs.tag }}"
           releaseDraft: false
           prerelease: false
