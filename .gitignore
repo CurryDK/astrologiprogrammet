@@ -24,3 +24,8 @@ src-tauri/gen/schemas
 
 # Local state of the Cloudflare tooling for the feedback relay
 .wrangler
+
+# Sign-in files never belong in the repository
+.env
+.env.*
+*.env
