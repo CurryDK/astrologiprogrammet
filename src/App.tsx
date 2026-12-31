@@ -97,7 +97,7 @@ function App() {
         <FeedbackButton version={info?.version ?? null} view={viewLabel(view)} chart={current} />
         <button
           className={`version${view.name === "changelog" ? " selected" : ""}`}
-          title="Se ændringsloggen"
+          title="Se, hvad der er nyt"
           onClick={() => setView({ name: "changelog" })}
         >
           {info ? `Version ${info.version}` : "Ændringslog"}
