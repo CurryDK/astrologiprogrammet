@@ -20,6 +20,7 @@ import {
   type WheelRings,
 } from "../astro";
 import type { Settings } from "../settings";
+import { wheelBodyColor } from "../planetColor";
 import {
   aspectLineWidth,
   boxReach,
@@ -680,7 +681,7 @@ export function ChartWheel({
                 cx={end.x}
                 cy={end.y}
                 r={2.4}
-                fill={settings.colors.bodies[position.body]}
+                fill={wheelBodyColor(settings, position.body, position.longitude)}
               />
             );
           })}
@@ -708,7 +709,7 @@ export function ChartWheel({
 
         {/* Bodies: an upright label and a position line to the exact degree */}
         {shown.map((position, index) => {
-          const color = settings.colors.bodies[position.body];
+          const color = wheelBodyColor(settings, position.body, position.longitude);
           const label = place(position.longitude, displayAngles[index], heights[index]);
           const text = { fill: color, ...centered };
           return (
@@ -809,7 +810,9 @@ export function ChartWheel({
                 <circle cx={center.x} cy={center.y} r={base} fill="none" stroke={FAINT} strokeWidth={0.8} />
               )}
               {layer.points.map((point, index) => {
-                const color = isBody(point.id) ? settings.colors.bodies[point.id] : INK;
+                const color = isBody(point.id)
+                  ? wheelBodyColor(settings, point.id, point.longitude)
+                  : INK;
                 const display = shownAngles[index];
                 const exact = at(point.longitude, base);
                 const lineEnd = at(display, base + BAND.lineEnd);

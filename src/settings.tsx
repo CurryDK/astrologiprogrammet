@@ -63,6 +63,8 @@ export type Settings = {
     modernDecanRulers: ModernDecanRulers;
     /** What stands on the horizontal line at the left of the wheel. */
     orientation: WheelOrientation;
+    /** What the planets in the wheel take their colour from. */
+    planetColors: PlanetColors;
   };
   /** Which bodies are drawn in the wheel. */
   showInWheel: Record<Body, boolean>;
@@ -217,7 +219,14 @@ const MODERN_DECAN_RULERS: ModernDecanRulers[] = ["modern", "traditional"];
 export type WheelOrientation = "ascendant" | "risingSign";
 const WHEEL_ORIENTATIONS: WheelOrientation[] = ["ascendant", "risingSign"];
 
-export type LayerLines = "planets" | "center" | "rings";
+/**
+ * The colour of a planet in the wheel: its own, or that of the sign it stands
+ * in, taken from the zodiac ring (feedback 14).
+ */
+export type PlanetColors = "own" | "sign";
+const PLANET_COLORS: PlanetColors[] = ["own", "sign"];
+
+export type LayerLines ="planets" | "center" | "rings";
 const LAYER_LINES: LayerLines[] = ["planets", "center", "rings"];
 const ANGLE_METHODS: AngleMethod[] = ["naibodRightAscension", "naibodLongitude"];
 
@@ -282,6 +291,7 @@ export const DEFAULT_SETTINGS: Settings = {
     // the horizontal line instead. The words are the default, the picture
     // can be chosen.
     orientation: "ascendant",
+    planetColors: "own",
   },
   // The south node is always exactly opposite the north node, so it is off
   // until switched on.
@@ -561,6 +571,9 @@ export function settingsFromStored(stored: unknown): Settings {
   }
   if (!WHEEL_ORIENTATIONS.includes(wheel.orientation)) {
     wheel.orientation = DEFAULT_SETTINGS.wheel.orientation;
+  }
+  if (!PLANET_COLORS.includes(wheel.planetColors)) {
+    wheel.planetColors = DEFAULT_SETTINGS.wheel.planetColors;
   }
   return { ...settings, colors: { ...settings.colors, aspects }, profections,
     pointOrbs: pointOrbsFromStored(stored),

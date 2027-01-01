@@ -13,6 +13,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.14.1",
+    date: "2027-01-01",
+    added: [
+      "Under Indstillinger kan du vælge, at planeterne i hjulet får farve efter det tegn, de står i, med zodiakringens elementfarve i en mørkere tone. Det gælder også transitter og progressioner uden for hjulet. Som standard har hver planet fortsat sin egen farve.",
+    ],
+    changed: [],
+  },
+  {
     version: "0.14.0",
     date: "2026-12-09",
     added: [
