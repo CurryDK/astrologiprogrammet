@@ -226,7 +226,7 @@ const WHEEL_ORIENTATIONS: WheelOrientation[] = ["ascendant", "risingSign"];
 export type PlanetColors = "own" | "sign";
 const PLANET_COLORS: PlanetColors[] = ["own", "sign"];
 
-export type LayerLines ="planets" | "center" | "rings";
+export type LayerLines = "planets" | "center" | "rings";
 const LAYER_LINES: LayerLines[] = ["planets", "center", "rings"];
 const ANGLE_METHODS: AngleMethod[] = ["naibodRightAscension", "naibodLongitude"];
 

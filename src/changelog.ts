@@ -17,6 +17,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: "2027-01-01",
     added: [
       "Under Indstillinger kan du vælge, at planeterne i hjulet får farve efter det tegn, de står i, med zodiakringens elementfarve i en mørkere tone. Det gælder også transitter og progressioner uden for hjulet. Som standard har hver planet fortsat sin egen farve.",
+      "Under Indstillinger kan hver planet og hvert punkt få sin egen orb, både som natal, transiterende og progressiv (“Orb pr. planet”). Et tomt felt følger den generelle orb. Mellem to punkter i samme horoskop gælder gennemsnittet af deres orbs; du kan i stedet vælge den største eller den mindste.",
     ],
     changed: [],
   },
