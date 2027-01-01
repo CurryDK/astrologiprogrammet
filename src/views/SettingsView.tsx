@@ -24,6 +24,7 @@ import {
   type LayerLines,
   type ModernDecanRulers,
   type OrbLayer,
+  type PlanetColors,
   type TimeLordMark,
   type WheelOrientation,
 } from "../settings";
@@ -596,6 +597,24 @@ export function SettingsView() {
                 </select>
               </td>
             </tr>
+            <tr>
+              <td>Planeternes farve i hjulet</td>
+              <td>
+                <select
+                  aria-label="Planeternes farve i hjulet"
+                  value={settings.wheel.planetColors}
+                  onChange={(e) =>
+                    update((s) => ({
+                      ...s,
+                      wheel: { ...s.wheel, planetColors: e.target.value as PlanetColors },
+                    }))
+                  }
+                >
+                  <option value="own">Hver planets egen farve</option>
+                  <option value="sign">Farven fra det tegn, planeten står i</option>
+                </select>
+              </td>
+            </tr>
           </tbody>
         </table>
         <table>
@@ -686,7 +705,9 @@ export function SettingsView() {
           </tbody>
         </table>
         <p className="muted">
-          Symbolet og dets positionsstreg i hjulet har altid samme farve.
+          Symbolet og dets positionsstreg i hjulet har altid samme farve. Får planeterne i hjulet
+          farve efter tegnet, vises zodiakringens farve i en mørkere tone, så den kan læses.
+          Tabeller og lister bruger stadig farverne her.
         </p>
       </section>
       </div>
