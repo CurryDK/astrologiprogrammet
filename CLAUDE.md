@@ -149,7 +149,7 @@ Only release when asked. Installed copies pick up the newest release on next sta
 
 Notes:
 
-- The update signing key is at `%USERPROFILE%\.tauri\astrologiprogrammet.key` (no password) and in the repository secret `TAURI_SIGNING_PRIVATE_KEY`. If the secret must be set again, use Bash (`gh secret set NAME < file`); piping through PowerShell adds a byte-order mark that breaks signing.
+- The update signing key (no password) exists only as the repository secret `TAURI_SIGNING_PRIVATE_KEY`; there is no local copy, and GitHub never shows its value. Build and sign releases through GitHub Actions only. Never generate a new key, and never change or delete that secret: installed copies accept only updates signed with it. `pnpm tauri build` on this PC therefore stops at signing; tests and `pnpm tauri dev` do not need the key.
 - "Send feedback" is built in at compile time from the repository secrets `FEEDBACK_RELAY_URL` and `FEEDBACK_RELAY_KEY`; the GitHub token itself lives only in the Worker (`relay/README.md`). Never put either in a tracked file.
 - Feedback is worked on unattended once a day on the home server (`rust-server`, user `astrofeedback`, files in `~/astro-feedback`: `run.sh`, `prompt.md`, `settings.json`). A run reads the open issues of the private feedback repository and opens one pull request `feedback/<date>` with a version bump; it never merges or releases. Issues carry the labels `pr-open` (a pull request exists) and `needs-answer` (waiting for the developer). The server's copy of `docs/` is not updated by itself: copy new decision documents there.
 - The repository is public. Keep personal details out of tracked files, and keep `docs/` ignored. Commits use the GitHub no-reply address configured in this repository.
